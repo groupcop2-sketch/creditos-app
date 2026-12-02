@@ -1337,12 +1337,14 @@ function App() {
   const [inversionesSocio, setInversionesSocio] = useState<InversionRow[]>([]);
   const [selectedSocioId, setSelectedSocioId] = useState<number | null>(null);
   const [socioCitySearch, setSocioCitySearch] = useState('');
+  const [editingSocio, setEditingSocio] = useState<SocioRow | null>(null);
   const [socioCityComboOpen, setSocioCityComboOpen] = useState(false);
   const [aliadosTab, setAliadosTab] = useState<AliadosTab>('registro');
   const [aliadoForm, setAliadoForm] = useState<AliadoFormState>(initialAliadoForm);
   const [aliados, setAliados] = useState<AliadoRow[]>([]);
   const [aliadosCatalogs, setAliadosCatalogs] = useState<AliadosCatalogs>({ bancos: [], tiposCuenta: [], generos: [] });
   const [aliadoCitySearch, setAliadoCitySearch] = useState('');
+  const [editingAliado, setEditingAliado] = useState<AliadoRow | null>(null);
   const [aliadoCityComboOpen, setAliadoCityComboOpen] = useState(false);
   const [aliadoRepCitySearch, setAliadoRepCitySearch] = useState('');
   const [aliadoRepCityComboOpen, setAliadoRepCityComboOpen] = useState(false);
@@ -3201,7 +3203,7 @@ function App() {
         setMessage('Selecciona una ciudad valida de la lista para guardar el socio');
         return;
       }
-      const created = await api.createSocio(session.token, {
+      const socioPayload = {
         ...socioForm,
         direccion,
         idCiudad: direccion?.idCiudad ?? null,
@@ -3209,7 +3211,12 @@ function App() {
         idBanco: socioForm.idBanco ? Number(socioForm.idBanco) : null,
         idTipoCuenta: socioForm.idTipoCuenta ? Number(socioForm.idTipoCuenta) : null,
         numeroCuenta: socioForm.numeroCuenta || null
-      });
+      };
+      const created = editingSocio
+        ? await api.updateSocio(session.token, editingSocio.id, socioPayload)
+        : await api.createSocio(session.token, socioPayload);
+      const wasEditing = Boolean(editingSocio);
+      setEditingSocio(null);
       setSocioForm({
         ...initialSocioForm,
         idTipoIdentificacion: String(identificationTypes[0]?.id ?? ''),
@@ -3218,12 +3225,105 @@ function App() {
       setSocioCitySearch('');
       await reloadSociosData();
       setSelectedSocioId(created.id);
-      setMessage('Socio creado correctamente');
+      if (wasEditing) setSociosTab('directorio');
+      setMessage(wasEditing ? 'Socio actualizado correctamente' : 'Socio creado correctamente');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudo crear el socio');
+      setMessage(error instanceof Error ? error.message : 'No se pudo guardar el socio');
     } finally {
       setLoading(false);
     }
+  };
+
+  const txt = (value: string | number | null | undefined) => (value === null || value === undefined ? '' : String(value));
+  // The registration form doubles as the socio detail/edit view.
+  const startEditSocio = (socio: SocioRow) => {
+    const d = socio.direccionDetalle;
+    setSocioForm({
+      ...initialSocioForm,
+      identificacion: socio.identificacion,
+      primerNombre: socio.primerNombre,
+      segundoNombre: txt(socio.segundoNombre),
+      primerApellido: txt(socio.primerApellido),
+      segundoApellido: txt(socio.segundoApellido),
+      telefono: socio.telefono,
+      correo: socio.correo,
+      idTipoIdentificacion: txt(socio.idTipoIdentificacion),
+      fechaNacimiento: txt(socio.fechaNacimiento).slice(0, 10),
+      direccion: d ? {
+        idTipoVia: txt(d.idTipoVia), numPrincipal: txt(d.numPrincipal), idLetraPrincipal: txt(d.idLetraPrincipal), bis: txt(d.bis),
+        letraBis: txt(d.letraBis), cuadrantePrincipal: txt(d.cuadrantePrincipal), numSecundario: txt(d.numSecundario),
+        idLetraSecundaria: txt(d.idLetraSecundaria), cuadranteSecundario: txt(d.cuadranteSecundario), complemento: txt(d.complemento),
+        barrio: txt(d.barrio), idCiudad: txt(d.idCiudad)
+      } : { ...initialSocioForm.direccion, idCiudad: txt(socio.idCiudad) },
+      idBanco: txt(socio.idBanco),
+      idTipoCuenta: txt(socio.idTipoCuenta),
+      numeroCuenta: txt(socio.numeroCuenta)
+    });
+    setSocioCitySearch('');
+    setEditingSocio(socio);
+    setSociosTab('registro');
+  };
+
+  const cancelEditSocio = () => {
+    setEditingSocio(null);
+    setSocioForm({
+      ...initialSocioForm,
+      idTipoIdentificacion: String(identificationTypes[0]?.id ?? ''),
+      idTipoCuenta: String(sociosCatalogs.tiposCuenta.find((item) => item.nombre.toLowerCase().includes('ahorro'))?.id ?? sociosCatalogs.tiposCuenta[0]?.id ?? '')
+    });
+    setSociosTab('directorio');
+  };
+  const startEditAliado = (aliado: AliadoRow) => {
+    const d = aliado.direccionDetalle;
+    const r = aliado.representante;
+    setAliadoForm({
+      ...initialAliadoForm,
+      identificacion: aliado.identificacion,
+      primerNombre: aliado.primerNombre,
+      segundoNombre: txt(aliado.segundoNombre),
+      primerApellido: txt(aliado.primerApellido),
+      segundoApellido: txt(aliado.segundoApellido),
+      telefono: aliado.telefono,
+      correo: aliado.correo,
+      fechaNacimiento: txt(aliado.fechaNacimiento).slice(0, 10),
+      logoUrl: txt(aliado.logoUrl),
+      idTipoIdentificacion: txt(aliado.idTipoIdentificacion),
+      direccion: d ? {
+        idTipoVia: txt(d.idTipoVia), numPrincipal: txt(d.numPrincipal), idLetraPrincipal: txt(d.idLetraPrincipal), bis: txt(d.bis),
+        letraBis: txt(d.letraBis), cuadrantePrincipal: txt(d.cuadrantePrincipal), numSecundario: txt(d.numSecundario),
+        idLetraSecundaria: txt(d.idLetraSecundaria), cuadranteSecundario: txt(d.cuadranteSecundario), complemento: txt(d.complemento),
+        barrio: txt(d.barrio), idCiudad: txt(d.idCiudad)
+      } : initialAliadoForm.direccion,
+      idBanco: txt(aliado.idBanco),
+      idTipoCuenta: txt(aliado.idTipoCuenta),
+      numeroCuenta: txt(aliado.numeroCuenta),
+      representante: {
+        idTipoIdentificacion: txt(r.idTipoIdentificacion), identificacion: txt(r.identificacion), primerNombre: txt(r.primerNombre),
+        segundoNombre: txt(r.segundoNombre), primerApellido: txt(r.primerApellido), segundoApellido: txt(r.segundoApellido),
+        genero: txt(r.genero), telefono: txt(r.telefono), correo: txt(r.correo), idCiudad: txt(r.idCiudad)
+      },
+      camara: {
+        numero: txt(aliado.camara.numero), libro: txt(aliado.camara.libro), idCiudad: txt(aliado.camara.idCiudad),
+        rees: txt(aliado.camara.rees), runeol: txt(aliado.camara.runeol)
+      }
+    });
+    setAliadoCitySearch('');
+    setAliadoRepCitySearch('');
+    setAliadoCamaraCitySearch('');
+    setEditingAliado(aliado);
+    setAliadosTab('registro');
+  };
+
+  const cancelEditAliado = () => {
+    setEditingAliado(null);
+    setAliadoForm({
+      ...initialAliadoForm,
+      idTipoIdentificacion: String(identificationTypes[0]?.id ?? ''),
+      idBanco: String(aliadosCatalogs.bancos[0]?.id ?? ''),
+      idTipoCuenta: String(aliadosCatalogs.tiposCuenta.find((item) => item.nombre.toLowerCase().includes('ahorro'))?.id ?? aliadosCatalogs.tiposCuenta[0]?.id ?? ''),
+      representante: { ...initialAliadoForm.representante, idTipoIdentificacion: String(identificationTypes[0]?.id ?? '') }
+    });
+    setAliadosTab('directorio');
   };
 
   const handleCreateAliado = async (event: FormEvent) => {
@@ -3234,7 +3334,7 @@ function App() {
     setMessage('');
 
     try {
-      await api.createAliado(session.token, {
+      const aliadoPayload = {
         identificacion: aliadoForm.identificacion,
         primerNombre: aliadoForm.primerNombre,
         segundoNombre: aliadoForm.segundoNombre || null,
@@ -3268,7 +3368,11 @@ function App() {
           rees: aliadoForm.camara.rees || null,
           runeol: aliadoForm.camara.runeol || null
         }
-      });
+      };
+      if (editingAliado) await api.updateAliado(session.token, editingAliado.id, aliadoPayload);
+      else await api.createAliado(session.token, aliadoPayload);
+      const wasEditing = Boolean(editingAliado);
+      setEditingAliado(null);
       setAliadoForm({
         ...initialAliadoForm,
         idTipoIdentificacion: String(identificationTypes[0]?.id ?? ''),
@@ -3284,9 +3388,9 @@ function App() {
       setAliadoCamaraCitySearch('');
       await reloadAliadosData();
       setAliadosTab('directorio');
-      setMessage('Aliado creado correctamente');
+      setMessage(wasEditing ? 'Aliado actualizado correctamente' : 'Aliado creado correctamente');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudo crear el aliado');
+      setMessage(error instanceof Error ? error.message : 'No se pudo guardar el aliado');
     } finally {
       setLoading(false);
     }
@@ -5208,7 +5312,7 @@ function App() {
       return { root: 'Empresas', current: sub };
     }
     if (isAliadosModule) {
-      const sub = aliadosTab === 'registro' ? 'Crear aliado' : 'Directorio de aliados';
+      const sub = aliadosTab === 'registro' ? (editingAliado ? 'Editar aliado' : 'Crear aliado') : 'Directorio de aliados';
       return { root: 'Aliados', current: sub };
     }
     if (isComercialesModule) {
@@ -5222,7 +5326,7 @@ function App() {
     }
     if (isSociosModule) {
       const sub =
-        sociosTab === 'registro' ? 'Crear socio' : sociosTab === 'directorio' ? 'Directorio de socios' : 'Inversiones';
+        sociosTab === 'registro' ? (editingSocio ? 'Editar socio' : 'Crear socio') : sociosTab === 'directorio' ? 'Directorio de socios' : 'Inversiones';
       return { root: 'Socios', current: sub };
     }
     if (view === 'usuarios') {
@@ -5263,10 +5367,12 @@ function App() {
     empresaTab,
     isAliadosModule,
     aliadosTab,
+    editingAliado,
     isComercialesModule,
     comercialesTab,
     isSociosModule,
     sociosTab,
+    editingSocio,
     configTab,
     selectedModule
   ]);
@@ -6592,7 +6698,10 @@ function App() {
             {sociosTab === 'registro' && (
               <form className="surface pagaduria-form" onSubmit={handleCreateSocio}>
                 <div className="surface-title">
-                  <h2>Crear socio</h2>
+                  <h2>{editingSocio ? `Editar socio · ${editingSocio.nombreCompleto}` : 'Crear socio'}</h2>
+                  {editingSocio && (
+                    <button type="button" className="ghost-button" onClick={cancelEditSocio}>Cancelar edición</button>
+                  )}
                 </div>
 
                 <FormStepper
@@ -6723,7 +6832,7 @@ function App() {
                       )
                     }
                   ]}
-                  submitButtonText={loading ? 'Guardando...' : 'Guardar socio'}
+                  submitButtonText={loading ? 'Guardando...' : editingSocio ? 'Guardar cambios' : 'Guardar socio'}
                   submitButtonDisabled={loading}
                   showSubmitAlways={true}
                 />
@@ -6747,6 +6856,7 @@ function App() {
                         <th>Cuenta</th>
                         <th>Inversiones</th>
                         <th>Monto invertido</th>
+                        <th></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -6759,6 +6869,7 @@ function App() {
                           <td>{socio.banco || 'Sin banco'}<br />{socio.tipoCuenta || ''} {socio.numeroCuenta || ''}</td>
                           <td>{socio.inversiones}</td>
                           <td>{socio.montoInvertido.toLocaleString()}</td>
+                          <td>{session?.user.permissions.includes('socios:create') && <button type="button" className="ghost-button" onClick={(event) => { event.stopPropagation(); startEditSocio(socio); }}>Ver / editar</button>}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -6877,7 +6988,10 @@ function App() {
             {aliadosTab === 'registro' && (
               <form className="surface pagaduria-form" onSubmit={handleCreateAliado}>
                 <div className="surface-title">
-                  <h2>Crear aliado comercial</h2>
+                  <h2>{editingAliado ? `Editar aliado · ${editingAliado.nombreCompleto}` : 'Crear aliado comercial'}</h2>
+                  {editingAliado && (
+                    <button type="button" className="ghost-button" onClick={cancelEditAliado}>Cancelar edición</button>
+                  )}
                 </div>
 
                 <FormStepper
@@ -6896,9 +7010,9 @@ function App() {
                               {identificationTypes.map((type) => <option key={type.id} value={type.id}>{type.sigla} - {type.descripcion}</option>)}
                             </select>
                             <input value={aliadoForm.identificacion} onChange={(event) => setAliadoForm((current) => ({ ...current, identificacion: event.target.value }))} placeholder="Numero de identificacion *" />
-                            <input value={aliadoForm.primerNombre} onChange={(event) => setAliadoForm((current) => ({ ...current, primerNombre: event.target.value }))} placeholder="Primer nombre *" />
+                            <input value={aliadoForm.primerNombre} onChange={(event) => setAliadoForm((current) => ({ ...current, primerNombre: event.target.value }))} placeholder="Primer nombre o razón social *" />
                             <input value={aliadoForm.segundoNombre} onChange={(event) => setAliadoForm((current) => ({ ...current, segundoNombre: event.target.value }))} placeholder="Segundo nombre" />
-                            <input value={aliadoForm.primerApellido} onChange={(event) => setAliadoForm((current) => ({ ...current, primerApellido: event.target.value }))} placeholder="Primer apellido *" />
+                            <input value={aliadoForm.primerApellido} onChange={(event) => setAliadoForm((current) => ({ ...current, primerApellido: event.target.value }))} placeholder="Primer apellido" />
                             <input value={aliadoForm.segundoApellido} onChange={(event) => setAliadoForm((current) => ({ ...current, segundoApellido: event.target.value }))} placeholder="Segundo apellido" />
                             <input type="date" value={aliadoForm.fechaNacimiento} onChange={(event) => setAliadoForm((current) => ({ ...current, fechaNacimiento: event.target.value }))} />
                             <input value={aliadoForm.telefono} onChange={(event) => setAliadoForm((current) => ({ ...current, telefono: event.target.value }))} placeholder="Numero de telefono *" />
@@ -7094,7 +7208,7 @@ function App() {
                       )
                     }
                   ]}
-                  submitButtonText={loading ? 'Guardando...' : 'Guardar aliado'}
+                  submitButtonText={loading ? 'Guardando...' : editingAliado ? 'Guardar cambios' : 'Guardar aliado'}
                   submitButtonDisabled={loading}
                   showSubmitAlways={true}
                 />
@@ -7118,6 +7232,7 @@ function App() {
                         <th>Banco</th>
                         <th>Representante</th>
                         <th>Camara</th>
+                        <th></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -7130,6 +7245,7 @@ function App() {
                           <td>{aliado.banco || '-'}<br />{aliado.tipoCuenta || ''} {aliado.numeroCuenta || ''}</td>
                           <td>{[aliado.representante.primerNombre, aliado.representante.primerApellido].filter(Boolean).join(' ') || '-'}<br />{aliado.representante.telefono || ''}</td>
                           <td>{aliado.camara.numero || '-'}<br />{aliado.camara.ciudad || ''}</td>
+                          <td>{session?.user.permissions.includes('aliados:update') && <button type="button" className="ghost-button" onClick={() => startEditAliado(aliado)}>Ver / editar</button>}</td>
                         </tr>
                       ))}
                     </tbody>
