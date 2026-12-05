@@ -16,6 +16,7 @@ import { SoportesClientePanel } from './SoportesClientePanel';
 import { RadicacionResumen } from './RadicacionResumen';
 import { DesembolsoPanel } from './DesembolsoPanel';
 import { VisacionPanel } from './VisacionPanel';
+import { CreditoDetallePanel } from './CreditoDetallePanel';
 import { DocumentosAdicionalesPanel } from './DocumentosAdicionalesPanel';
 import { DocuSignStateMachine } from '../docusign/DocuSignStateMachine';
 import { Banknote, Building2, CalendarDays, Check, ChevronDown, ChevronRight, Download, MoreVertical, RefreshCw, ClipboardList, Clock3, FileText, History, Info, LockKeyhole, Mail, MessageSquare, Package, Percent, Phone, Search, ShieldCheck, UserRound, Users, Wallet } from 'lucide-react';
@@ -151,6 +152,10 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
   onOpenFirmaPdf,
   onFirmaManualEstado
 }) => {
+  // Disbursed credits open on their statement; requests open on the stage workflow.
+  const [vistaElegida, setVista] = useState<'detalle' | 'gestion' | null>(null);
+  useEffect(() => setVista(null), [credito.id]);
+  const vista = vistaElegida ?? (expediente?.desembolsos.some((d) => d.estadoDesembolso !== 'ANULADO') ? 'detalle' : 'gestion');
   const [activeTab, setActiveTab] = useState<'documentos' | 'observaciones' | 'historial' | 'docusign'>('documentos');
   const [infoAccordionOpen, setInfoAccordionOpen] = useState(true);
   const [summaryAccordionOpen, setSummaryAccordionOpen] = useState(true);
@@ -330,6 +335,14 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
         </div>
       </section>
 
+      <div className="credito-vistas" role="group" aria-label="Vista del crédito">
+        <button type="button" aria-pressed={vista === 'detalle'} disabled={!expediente} onClick={() => setVista('detalle')}><Wallet size={15} aria-hidden="true" /> Detalle del crédito</button>
+        <button type="button" aria-pressed={vista === 'gestion'} onClick={() => setVista('gestion')}><ClipboardList size={15} aria-hidden="true" /> Gestión por etapas</button>
+      </div>
+
+      {vista === 'detalle' && expediente && <CreditoDetallePanel key={credito.id} token={token} expediente={expediente} formatMoney={formatMoney} />}
+
+      {vista === 'gestion' && <>
       {/* 4. HORIZONTAL CONNECTED STEPPER (PIPELINE) */}
       <section className="credit-stepper-card">
         <div className="credit-stepper">
@@ -1072,8 +1085,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
                 </div>}
               </footer>
       )}
-
-
+      </>}
       {showHistorialModal && <CreditHistoryDrawer credito={credito} records={expediente?.historial ?? []} onClose={() => setShowHistorialModal(false)} />}
     </div>
   );

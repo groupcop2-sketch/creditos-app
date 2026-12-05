@@ -334,6 +334,7 @@ export type EmpleadoEmpresaRow = {
 
 export type SocioRow = {
   id: number;
+  direccionDetalle: AliadoRow['direccionDetalle'];
   identificacion: string;
   primerNombre: string;
   segundoNombre: string;
@@ -392,6 +393,11 @@ export type InversionRow = {
 
 export type AliadoRow = {
   id: number;
+  direccionDetalle: {
+    idTipoVia: number; numPrincipal: number | null; idLetraPrincipal: number | null; bis: string | null; letraBis: number | null;
+    cuadrantePrincipal: string | null; numSecundario: number | null; idLetraSecundaria: number | null; cuadranteSecundario: string | null;
+    complemento: string | null; barrio: string | null; idCiudad: number;
+  } | null;
   identificacion: string;
   primerNombre: string;
   segundoNombre: string | null;
@@ -1000,6 +1006,8 @@ export type CreditoRow = {
   tipoTasa: string | null;
   tasa: number | null;
   cuotaEstimada: number | null;
+  valorCredito: number | null;
+  estadoSolicitud: string | null;
   estado: string | null;
   fechaRadicacion: string;
   documentos: number;
@@ -1243,6 +1251,7 @@ export type CreditoPagoRow = {
   soporteNombre: string | null;
   soporteMimeType: string | null;
   fechaRegistro: string;
+  aplicaciones: Array<{ cuota: number; capital: number; interes: number; cargos: number; mora: number; total: number }>;
 };
 
 export type FondeoDisponibleRow = {
@@ -1635,12 +1644,14 @@ export const api = {
   listSociosCatalogs: (token: string) => request<SociosCatalogs>('/api/v1/socios/catalogos', {}, token),
   listSocios: (token: string) => request<SocioRow[]>('/api/v1/socios', {}, token),
   createSocio: (token: string, body: unknown) => request<SocioRow>('/api/v1/socios', { method: 'POST', body: JSON.stringify(body) }, token),
+  updateSocio: (token: string, id: number, body: unknown) => request<SocioRow>(`/api/v1/socios/${id}`, { method: 'PUT', body: JSON.stringify(body) }, token),
   listInversionesSocio: (token: string, socioId: number) => request<InversionRow[]>(`/api/v1/socios/${socioId}/inversiones`, {}, token),
   createInversionSocio: (token: string, socioId: number, body: unknown) =>
     request<InversionRow>(`/api/v1/socios/${socioId}/inversiones`, { method: 'POST', body: JSON.stringify(body) }, token),
   listAliadosCatalogs: (token: string) => request<AliadosCatalogs>('/api/v1/aliados/catalogos', {}, token),
   listAliados: (token: string) => request<AliadoRow[]>('/api/v1/aliados', {}, token),
   createAliado: (token: string, body: unknown) => request<AliadoRow>('/api/v1/aliados', { method: 'POST', body: JSON.stringify(body) }, token),
+  updateAliado: (token: string, id: number, body: unknown) => request<AliadoRow>(`/api/v1/aliados/${id}`, { method: 'PUT', body: JSON.stringify(body) }, token),
   listComercialesCatalogs: (token: string) => request<ComercialesCatalogs>('/api/v1/comerciales/catalogos', {}, token),
   listLibranzeras: (token: string) => request<LibranzeraRow[]>('/api/v1/comerciales/libranzeras', {}, token),
   createLibranzera: (token: string, body: unknown) => request<LibranzeraRow>('/api/v1/comerciales/libranzeras', { method: 'POST', body: JSON.stringify(body) }, token),
