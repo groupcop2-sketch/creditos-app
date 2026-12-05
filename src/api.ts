@@ -1006,6 +1006,8 @@ export type CreditoRow = {
   tipoTasa: string | null;
   tasa: number | null;
   cuotaEstimada: number | null;
+  valorCredito: number | null;
+  estadoSolicitud: string | null;
   estado: string | null;
   fechaRadicacion: string;
   documentos: number;
@@ -1249,6 +1251,7 @@ export type CreditoPagoRow = {
   soporteNombre: string | null;
   soporteMimeType: string | null;
   fechaRegistro: string;
+  aplicaciones: Array<{ cuota: number; capital: number; interes: number; cargos: number; mora: number; total: number }>;
 };
 
 export type FondeoDisponibleRow = {

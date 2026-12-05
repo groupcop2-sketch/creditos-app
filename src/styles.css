@@ -9119,3 +9119,85 @@ fieldset:disabled .estudio-money {
 .util-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 0 16px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border-color); margin-top: 4px; }
 .util-kbd { display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 860px) { .util .roles-aside { max-height: none; } }
+
+/* ── Detalle del crédito (movimientos, plan y comprobantes) ── */
+.credito-vistas { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--bg-muted); width: fit-content; }
+.credito-vistas button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 6px 14px; border-radius: 7px; background: transparent; color: var(--text-secondary); font-size: 14px; font-weight: 600; box-shadow: none; }
+.credito-vistas button:hover:not(:disabled) { background: transparent; color: var(--color-primary); transform: none; box-shadow: none; }
+.credito-vistas button[aria-pressed='true'] { background: var(--bg-surface); color: var(--color-primary); box-shadow: 0 1px 3px rgba(15, 26, 42, 0.14); }
+:root[data-theme='dark'] .credito-vistas button[aria-pressed='true'] { color: var(--color-primary-light); }
+.credito-vistas button:focus-visible, .credito-doc-link:focus-visible, .credito-ver:focus-visible, .credito-tabla-wrap:focus-visible { outline: 2px solid var(--color-primary-light); outline-offset: 2px; }
+.credito-detalle { display: grid; gap: 14px; min-width: 0; }
+.credito-detalle > * { min-width: 0; }
+.credito-detalle-barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.credito-detalle-acciones { display: flex; gap: 8px; }
+.credito-detalle .stage-btn-outline, .credit-detail-page .credito-comprobante footer button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; font-size: 14px; font-weight: 600; box-shadow: none; }
+.credito-detalle .stage-btn-outline { color: var(--text-secondary); border-color: var(--border-color); }
+.credito-fichas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.credito-ficha { padding: 16px 18px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-surface); }
+.credito-ficha h3, .credito-detalle-titulo { margin: 0 0 10px; font-size: 16px; font-weight: 700; color: var(--text-main); }
+.credito-detalle-titulo { margin-top: 20px; }
+.credito-ficha dl { margin: 0; }
+.credito-ficha dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; font-size: 14px; }
+.credito-ficha dt { color: var(--text-muted); }
+.credito-ficha dd { margin: 0; text-align: right; color: var(--text-main); font-weight: 500; font-variant-numeric: tabular-nums; }
+.credito-ficha .total { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border-color); }
+.credito-ficha .total dt, .credito-ficha .total dd { color: var(--text-main); font-weight: 700; font-size: 15px; }
+.credito-alerta { padding: 1px 9px; border-radius: 99px; background: var(--color-danger-bg); color: var(--color-danger); font-weight: 700; }
+.credito-tabla-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-surface); }
+.credito-tabla { font-size: 13.5px; }
+.credito-tabla th, .credito-tabla td { padding: 10px 12px; white-space: nowrap; border-bottom: 1px solid var(--border-subtle); }
+.credito-tabla th { font-size: 12.5px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text-muted); }
+.credito-tabla .num { text-align: right; font-variant-numeric: tabular-nums; }
+.credito-tabla tbody tr:last-child td { border-bottom: 0; }
+.credito-tabla tfoot td { border-top: 1px solid var(--border-color); border-bottom: 0; font-weight: 700; }
+.credito-tabla abbr { text-decoration: none; font-weight: 600; }
+.credito-tabla .reversado td { color: var(--text-muted); }
+.credito-tabla .reversado .num { text-decoration: line-through; }
+.credito-tabla-vacia { margin: 0; padding: 28px 18px; text-align: center; font-size: 14px; color: var(--text-muted); }
+.credito-doc-link, .credito-ver { min-height: 0; padding: 2px; border-radius: 4px; background: none; box-shadow: none; color: var(--color-info); }
+.credito-doc-link { font-size: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.credito-ver { display: inline-grid; place-items: center; width: 30px; height: 30px; }
+.credito-doc-link:hover:not(:disabled), .credito-ver:hover:not(:disabled) { background: var(--color-info-bg); transform: none; box-shadow: none; }
+.credito-cuota-estado { padding: 2px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: var(--bg-muted); color: var(--text-secondary); }
+.credito-cuota-estado::first-letter { text-transform: uppercase; }
+.credito-cuota-estado.pagada { background: var(--color-success-bg); color: var(--color-success); }
+.credito-cuota-estado.en_mora, .credito-cuota-estado.vencida { background: var(--color-danger-bg); color: var(--color-danger); }
+.credito-cuota-estado.abono_parcial { background: var(--color-warning-bg); color: var(--color-warning); }
+.credito-solo-impresion { display: none; }
+
+.credito-comprobante { width: min(880px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; border-radius: 14px; background: var(--bg-surface); color: var(--text-main); box-shadow: 0 24px 60px rgba(8, 18, 36, 0.3); }
+.credito-comprobante::backdrop { background: rgba(8, 18, 36, 0.55); }
+.credito-comprobante-caja { padding: 24px; }
+.credito-comprobante-encabezado { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid var(--color-primary); }
+.credito-comprobante-encabezado > div { display: grid; gap: 3px; }
+.credito-comprobante-encabezado > div:last-child { text-align: right; }
+.credito-comprobante-encabezado strong { font-size: 16px; }
+.credito-comprobante-encabezado span { font-size: 13.5px; color: var(--text-muted); }
+.credito-comprobante-encabezado h2 { margin: 0; font-size: 22px; font-variant-numeric: tabular-nums; color: var(--text-main); }
+.credito-comprobante-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin: 16px 0; }
+.credito-comprobante-datos dt { font-size: 13px; color: var(--text-muted); }
+.credito-comprobante-datos dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.credito-comprobante .credito-tabla td:nth-child(2):not(.num) { white-space: normal; }
+.credito-comprobante-nota { margin: 14px 0 0; font-size: 13.5px; color: var(--text-secondary); }
+.credito-comprobante-aviso, .credito-comprobante-error { margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--color-danger-bg); color: var(--color-danger); font-size: 14px; }
+.credito-comprobante footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+@media (max-width: 760px) {
+  .credito-fichas { grid-template-columns: 1fr; }
+  .credito-comprobante-caja { padding: 16px; }
+  .credito-comprobante-datos { grid-template-columns: 1fr 1fr; }
+}
+
+/* Printed sheet: same markup in its own window (see imprimir in CreditoDetallePanel). */
+.credito-impresion { padding: 24px; background: #fff; }
+.credito-impresion .no-print { display: none; }
+.credito-impresion .credito-solo-impresion { display: grid; gap: 3px; margin-bottom: 16px; font-size: 13px; }
+.credito-impresion .credito-tabla-wrap { overflow: visible; }
+.credito-impresion .credito-tabla { font-size: 10px; }
+.credito-impresion .credito-tabla th { position: static; font-size: 10px; }
+.credito-impresion .credito-tabla th, .credito-impresion .credito-tabla td { padding: 5px 6px; }
+.credito-impresion .credito-tabla tr { break-inside: avoid; }
+.credito-impresion .credito-doc-link { color: inherit; text-decoration: none; }
+.credito-impresion .credito-firmas { grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 72px; }
+.credito-impresion .credito-firmas span { padding-top: 6px; border-top: 1px solid #0f1a2a; }
+@media print { .credito-impresion { padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
