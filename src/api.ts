@@ -562,6 +562,23 @@ export type ProductoCreditoRow = {
   etapas: number;
 };
 
+export type TonoParametro = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
+export type MensajeParametro = { tono: TonoParametro; texto: string };
+export type VigenciaParametro = ParametroFinancieroRow & { valorTexto: string; vigenciaTexto: string; etiqueta: string; tono: TonoParametro; seUsaHoy: boolean };
+export type GrupoParametro = {
+  codigo: string; nombre: string; unidad: 'VALOR' | 'PORCENTAJE'; usadoPorTexto: string; etiqueta: string; tono: TonoParametro; puedeUnificar: boolean;
+  vigente: { id: number; valorTexto: string; vigenciaTexto: string } | null; alertas: MensajeParametro[]; vigencias: VigenciaParametro[];
+};
+export type FiltroParametros = 'todos' | 'por_vencer' | 'conflictos';
+export type PanelParametros = {
+  conteos: Record<FiltroParametros, number>;
+  aviso: { titulo: string; detalle: string } | null;
+  tarjetas: { codigo: string; nombre: string; valorTexto: string; vigenciaTexto: string; etiqueta: string; tono: TonoParametro }[];
+  proximoCambio: { titulo: string; etiqueta: string; texto: string } | null;
+  grupos: GrupoParametro[];
+};
+export type VigenciaParametroInput = { codigo: string; nombre: string; valor: number; unidad: 'VALOR' | 'PORCENTAJE'; vigenciaDesde: string; vigenciaHasta: string | null; activo: boolean };
+
 export type ParametroFinancieroRow = {
   id: number;
   codigo: string;
@@ -638,18 +655,6 @@ export type FianzaItem = {
   activo: boolean;
   fecCreacion: string;
   fecActualizacion?: string | null;
-};
-
-export type ParametroFinancieroItem = {
-  id: number;
-  codigo: string;
-  nombre: string;
-  valor: number;
-  unidad: 'VALOR' | 'PORCENTAJE';
-  vigenciaDesde: string;
-  vigenciaHasta: string | null;
-  activo: boolean;
-  fecCreacion: string;
 };
 
 export type CampoCatalogoItem = {
@@ -1008,6 +1013,8 @@ export type CreditoRow = {
   cuotaEstimada: number | null;
   valorCredito: number | null;
   estadoSolicitud: string | null;
+  estadoTexto: string;
+  estadoGrupo: 'PROCESO' | 'APROBADA' | 'DESEMBOLSADA' | 'PAGADA' | 'RECHAZADA';
   estado: string | null;
   fechaRadicacion: string;
   documentos: number;
@@ -1500,13 +1507,38 @@ export type PortalCreditosResponse = {
 
 export const API_URL = import.meta.env.VITE_API_URL || "";
 
+export type FianzaOpcion = { id: number | null; nombre: string; porcentaje: number };
+export type EntradaCondiciones = { monto: number; plazo: number; idFianzaCalificacion: number | null };
+export type PropuestaCondiciones = {
+  id: number; monto: number; plazo: number; cuota: number; valorCredito: number; tasaMensual: number; fianza: FianzaOpcion | null;
+  montoAnterior: number; plazoAnterior: number; cuotaAnterior: number | null; cuotaMaxima: number | null; observacion: string | null;
+  estado: 'PENDIENTE' | 'ACEPTADA' | 'RECHAZADA' | 'ANULADA'; respuesta: string | null; usuario: string | null; fecha: string; fechaRespuesta: string | null;
+};
+export type CondicionesCredito = {
+  actual: { monto: number; plazo: number; cuota: number | null; valorCredito: number | null; fianza: FianzaOpcion | null };
+  limites: { montoMinimo: number | null; montoMaximo: number | null; plazoMinimo: number | null; plazoMaximo: number | null };
+  cuotaMaxima: number | null; editable: boolean; fianzas: Array<FianzaOpcion & { id: number }>; propuestas: PropuestaCondiciones[];
+};
+export type SimulacionCondiciones = {
+  monto: number; plazo: number; cuota: number; valorCredito: number; tasaMensual: number; cargosFinanciados: number; totalPagar: number;
+  conceptos: Array<{ nombre: string; valor: number; porcentaje: number | null; clase: string }>;
+  fianza: FianzaOpcion | null; cuotaMaxima: number | null; viable: boolean | null; valorMaximo: number | null;
+};
+
+export type TipoCertificado = 'AL_DIA' | 'PAZ_Y_SALVO' | 'DEUDA';
+export type CertificadosCredito = {
+  fechaCorte: string;
+  tipos: Array<{ tipo: TipoCertificado; titulo: string; descripcion: string; disponible: boolean; motivo: string | null; nombreArchivo: string }>;
+};
+
 export async function request<T>(path: string, options: RequestInit = {}, token?: string) {
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...options,
       headers: {
-        'Content-Type': 'application/json',
+        // Fastify rejects a JSON content-type with an empty body (DELETE, POST without data)
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...(options.headers ?? {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       }
@@ -1676,7 +1708,16 @@ export const api = {
   updateTipoCalculoCredito: (token: string, id: number, body: unknown) => request<FormulaCalculoRow>(`/api/v1/productos-creditos/formulas/${id}`, { method: 'PUT', body: JSON.stringify(body) }, token),
   deleteTipoCalculoCredito: (token: string, id: number) => request<{ deleted: boolean }>(`/api/v1/productos-creditos/formulas/${id}`, { method: 'DELETE' }, token),
   listParametrosFinancieros: (token: string) => request<ParametroFinancieroRow[]>('/api/v1/productos-creditos/parametros', {}, token),
-  createParametroFinanciero: (token: string, body: unknown) => request<ParametroFinancieroRow>('/api/v1/productos-creditos/parametros', { method: 'POST', body: JSON.stringify(body) }, token),
+  panelParametros: (token: string, filtro: FiltroParametros, search: string) =>
+    request<PanelParametros>(`/api/v1/productos-creditos/parametros/panel?${new URLSearchParams({ filtro, search })}`, {}, token),
+  vistaPreviaParametro: (token: string, body: VigenciaParametroInput & { id?: number }) =>
+    request<{ valido: boolean; errores: string[]; mensajes: MensajeParametro[] }>('/api/v1/productos-creditos/parametros/vista-previa', { method: 'POST', body: JSON.stringify(body) }, token),
+  guardarParametro: (token: string, body: VigenciaParametroInput, id?: number) =>
+    request<{ id: number; mensajes: MensajeParametro[] }>(`/api/v1/productos-creditos/parametros${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) }, token),
+  eliminarParametro: (token: string, id: number) =>
+    request<{ ok: boolean }>(`/api/v1/productos-creditos/parametros/${id}`, { method: 'DELETE' }, token),
+  unificarParametro: (token: string, codigo: string) =>
+    request<{ desactivados: number }>(`/api/v1/productos-creditos/parametros/${encodeURIComponent(codigo)}/unificar`, { method: 'POST' }, token),
   createProductoCredito: (token: string, body: unknown) => request<ProductoCreditoRow>('/api/v1/productos-creditos', { method: 'POST', body: JSON.stringify(body) }, token),
   updateProductoCredito: (token: string, id: number, body: unknown) => request<ProductoCreditoRow>(`/api/v1/productos-creditos/${id}`, { method: 'PUT', body: JSON.stringify(body) }, token),
   updateProductoCreditoEstado: (token: string, id: number, activo: boolean) => request<ProductoCreditoRow>(`/api/v1/productos-creditos/${id}/estado`, { method: 'PATCH', body: JSON.stringify({ activo }) }, token),
@@ -1761,6 +1802,12 @@ export const api = {
     if (!response.ok) throw new Error(payload?.message || 'No se pudo cargar el soporte de pago');
     return payload as CreditoExpediente;
   },
+  certificadosCredito: (token: string, creditoId: number) => request<CertificadosCredito>(`/api/v1/creditos/${creditoId}/certificados`, {}, token),
+  generarCertificado: async (token: string, creditoId: number, tipo: TipoCertificado) => {
+    const response = await fetch(`${API_URL}/api/v1/creditos/${creditoId}/certificados/${tipo}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    if (!response.ok) throw new Error((await response.json().catch(() => null))?.message || 'No se pudo generar el certificado');
+    return response.blob();
+  },
   getCreditoPagoSoporte: async (token: string, pagoId: number) => {
     const response = await fetch(`${API_URL}/api/v1/creditos/pagos/${pagoId}/soporte`, {
       headers: { Authorization: `Bearer ${token}` }
@@ -1785,6 +1832,13 @@ export const api = {
     return payload as CreditoExpediente;
   },
   listEstudiosCredito: (token: string, creditoId: number) => request<EstudioCreditoRow[]>(`/api/v1/creditos/${creditoId}/estudios`, {}, token),
+  condicionesCredito: (token: string, creditoId: number) => request<CondicionesCredito>(`/api/v1/creditos/${creditoId}/condiciones`, {}, token),
+  simularCondiciones: (token: string, creditoId: number, body: EntradaCondiciones) =>
+    request<SimulacionCondiciones>(`/api/v1/creditos/${creditoId}/condiciones/simular`, { method: 'POST', body: JSON.stringify(body) }, token),
+  crearPropuesta: (token: string, creditoId: number, body: EntradaCondiciones & { observacion?: string | null }) =>
+    request<CondicionesCredito & { notificacion: { enviado: boolean; detalle: string } }>(`/api/v1/creditos/${creditoId}/propuestas`, { method: 'POST', body: JSON.stringify(body) }, token),
+  anularPropuesta: (token: string, creditoId: number, propuestaId: number) =>
+    request<CondicionesCredito>(`/api/v1/creditos/${creditoId}/propuestas/${propuestaId}/anular`, { method: 'POST' }, token),
   registrarEstudioCredito: (token: string, creditoId: number, body: { tipo: TipoEstudio; variables: Record<string, number>; porcentaje: number; observacion?: string }) =>
     request<EstudioCreditoRow[]>(`/api/v1/creditos/${creditoId}/estudios`, { method: 'POST', body: JSON.stringify(body) }, token),
   listDocumentosAdicionales: (token: string, creditoId: number) =>
@@ -1950,25 +2004,6 @@ export const api = {
     request<FianzaItem>(`/api/v1/productos-creditos/fianzas/${id}`, { method: 'PUT', body: JSON.stringify(body) }, token),
   deleteFianza: (token: string, id: number) =>
     request<void>(`/api/v1/productos-creditos/fianzas/${id}`, { method: 'DELETE' }, token),
-
-  // ==========================================
-  // TIPOS DE SALARIOS Y PARÁMETROS (SMMLV, IVA)
-  // ==========================================
-  listSalariosParametros: (token: string, search?: string, tipo?: 'SALARIOS' | 'IVA' | 'TODOS') => {
-    const params = new URLSearchParams();
-    if (search) params.set('search', search);
-    if (tipo) params.set('tipo', tipo);
-    const qs = params.toString() ? `?${params.toString()}` : '';
-    return request<ParametroFinancieroItem[]>(`/api/v1/productos-creditos/salarios${qs}`, {}, token);
-  },
-  getSalarioParametro: (token: string, id: number) =>
-    request<ParametroFinancieroItem>(`/api/v1/productos-creditos/salarios/${id}`, {}, token),
-  createSalarioParametro: (token: string, body: unknown) =>
-    request<ParametroFinancieroItem>('/api/v1/productos-creditos/salarios', { method: 'POST', body: JSON.stringify(body) }, token),
-  updateSalarioParametro: (token: string, id: number, body: unknown) =>
-    request<ParametroFinancieroItem>(`/api/v1/productos-creditos/salarios/${id}`, { method: 'PUT', body: JSON.stringify(body) }, token),
-  deleteSalarioParametro: (token: string, id: number) =>
-    request<void>(`/api/v1/productos-creditos/salarios/${id}`, { method: 'DELETE' }, token),
 
   // ==========================================
   // DOCUSIGN (eSignature, Sobres, Máquina de Estados)

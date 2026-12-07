@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eye, FileSpreadsheet, Paperclip, Printer, X } from 'lucide-react';
-import { api, type CreditoCuotaRow, type CreditoExpediente } from '../../api';
+import { Award, Eye, FileSpreadsheet, Loader2, Paperclip, Printer, X } from 'lucide-react';
+import { api, type CertificadosCredito, type CreditoCuotaRow, type CreditoExpediente, type TipoCertificado } from '../../api';
 import { useBranding } from '../../branding';
 import { openDocument } from '../DocumentViewer';
 import { conceptosFinanciados, movimientosCredito, valorCreditoDe, type MovimientoCredito } from './detalleCredito';
@@ -48,6 +48,7 @@ export const CreditoDetallePanel: React.FC<Props> = ({ token, expediente, format
   const { credito, liquidacionDefinitiva: liq, cuotas } = expediente;
   const [tab, setTab] = useState<'real' | 'proyectado'>('real');
   const [abierto, setAbierto] = useState<MovimientoCredito | null>(null);
+  const [certificados, setCertificados] = useState(false);
   const hoja = useRef<HTMLDivElement>(null);
   const { nombreComercial } = useBranding();
 
@@ -79,6 +80,7 @@ export const CreditoDetallePanel: React.FC<Props> = ({ token, expediente, format
           <button type="button" aria-pressed={tab === 'proyectado'} onClick={() => setTab('proyectado')}>Proyectado</button>
         </div>
         <div className="credito-detalle-acciones">
+          <button type="button" className="stage-btn-outline" onClick={() => setCertificados(true)}><Award size={15} aria-hidden="true" /> Generar certificado</button>
           <button type="button" className="stage-btn-outline" onClick={() => imprimir(hoja.current, `${credito.consecutivo} - ${tab}`)}><Printer size={15} aria-hidden="true" /> Imprimir / PDF</button>
           <button type="button" className="stage-btn-outline" onClick={exportar}><FileSpreadsheet size={15} aria-hidden="true" /> Excel</button>
         </div>
@@ -132,6 +134,7 @@ export const CreditoDetallePanel: React.FC<Props> = ({ token, expediente, format
         </div>
       </div>
 
+      {certificados && <CertificadosDialog token={token} creditoId={credito.id} consecutivo={credito.consecutivo} onClose={() => setCertificados(false)} />}
       {abierto && <ComprobanteDialog token={token} expediente={expediente} movimiento={abierto} formatMoney={formatMoney} onClose={() => setAbierto(null)} />}
     </div>
   );
@@ -213,6 +216,59 @@ const ComprobanteDialog: React.FC<{ token: string; expediente: CreditoExpediente
           {Boolean(m.pago?.soportes) && <button type="button" className="stage-btn-outline" onClick={verSoporte}><Paperclip size={15} aria-hidden="true" /> Ver soporte</button>}
           <button type="button" className="stage-btn-outline" onClick={() => imprimir(hoja.current, m.documento)}><Printer size={15} aria-hidden="true" /> Imprimir / PDF</button>
           <button type="button" className="stage-btn-primary" onClick={onClose}><X size={15} aria-hidden="true" /> Cerrar</button>
+        </footer>
+      </div>
+    </dialog>
+  );
+};
+
+/** Lists the certificate types; the API decides which apply, explains why not, and builds the PDF. */
+const CertificadosDialog: React.FC<{ token: string; creditoId: number; consecutivo: string; onClose: () => void }> = ({ token, creditoId, consecutivo, onClose }) => {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [opciones, setOpciones] = useState<CertificadosCredito | null>(null);
+  const [generando, setGenerando] = useState<TipoCertificado | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => { dialogo.current?.showModal(); }, []);
+  useEffect(() => {
+    api.certificadosCredito(token, creditoId).then(setOpciones).catch((e) => setError(e instanceof Error ? e.message : 'No se pudieron consultar los certificados'));
+  }, [token, creditoId]);
+
+  const generar = async (tipo: TipoCertificado, nombreArchivo: string) => {
+    setGenerando(tipo); setError('');
+    try {
+      const blob = await api.generarCertificado(token, creditoId, tipo);
+      onClose(); // a modal dialog sits above the document viewer
+      openDocument(blob, nombreArchivo);
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo generar el certificado'); }
+    finally { setGenerando(null); }
+  };
+
+  return (
+    <dialog ref={dialogo} className="credito-comprobante credito-certificados" aria-labelledby="certificados-titulo" aria-busy={!opciones && !error} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget && !generando) onClose(); }}>
+      <div className="credito-comprobante-caja">
+        <header className="credito-comprobante-encabezado">
+          <div><h2 id="certificados-titulo">Generar certificado</h2><span>Crédito {consecutivo}{opciones ? ` · corte al ${fecha(opciones.fechaCorte)}` : ''}</span></div>
+        </header>
+        {!opciones && !error && <p className="credito-certificados-cargando" role="status"><Loader2 size={16} className="spin" aria-hidden="true" /> Revisando el estado del crédito…</p>}
+        {opciones && (
+          <ul className="credito-certificados-lista">
+            {opciones.tipos.map((t) => (
+              <li key={t.tipo}>
+                <div>
+                  <strong>{t.titulo}</strong>
+                  <span>{t.descripcion}</span>
+                  {!t.disponible && t.motivo && <span className="credito-certificados-motivo">No disponible: {t.motivo}</span>}
+                </div>
+                <button type="button" className="stage-btn-primary" disabled={!t.disponible || generando !== null} aria-label={`Generar ${t.titulo.toLowerCase()}`} onClick={() => generar(t.tipo, t.nombreArchivo)}>
+                  {generando === t.tipo ? <><Loader2 size={15} className="spin" aria-hidden="true" /> Generando…</> : 'Generar PDF'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error && <p className="credito-comprobante-error" role="alert">{error}</p>}
+        <footer>
+          <button type="button" className="stage-btn-outline" disabled={generando !== null} onClick={onClose}><X size={15} aria-hidden="true" /> Cerrar</button>
         </footer>
       </div>
     </dialog>

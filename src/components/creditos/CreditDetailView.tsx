@@ -12,6 +12,7 @@ import type {
 } from '../../api';
 import { CreditHistoryDrawer } from './CreditHistoryDrawer';
 import { EstudioCreditoPanel } from './EstudioCreditoPanel';
+import { AjusteCondicionesPanel } from './AjusteCondicionesPanel';
 import { SoportesClientePanel } from './SoportesClientePanel';
 import { RadicacionResumen } from './RadicacionResumen';
 import { DesembolsoPanel } from './DesembolsoPanel';
@@ -469,7 +470,10 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
                 <SoportesClientePanel token={token} creditoId={credito.id} readOnly={readOnly} formatMoney={formatMoney} onPendientesChange={(pendientes) => setSoportesPendientes(pendientes)} />
               )}
               {isStudyStage && (
-                <EstudioCreditoPanel token={token} credito={credito} readOnly={readOnly} formatMoney={formatMoney} formatDateTime={formatDateTime} onEstudiosChange={setEstudiosCount} />
+                <>
+                  <EstudioCreditoPanel token={token} credito={credito} readOnly={readOnly} formatMoney={formatMoney} formatDateTime={formatDateTime} onEstudiosChange={setEstudiosCount} />
+                  <AjusteCondicionesPanel token={token} creditoId={credito.id} readOnly={readOnly} refreshKey={estudiosCount} formatMoney={formatMoney} formatDateTime={formatDateTime} />
+                </>
               )}
               {isRadicacionStage && (
                 <RadicacionResumen token={token} credito={credito} expediente={expediente} formatMoney={formatMoney} formatDateTime={formatDateTime} />

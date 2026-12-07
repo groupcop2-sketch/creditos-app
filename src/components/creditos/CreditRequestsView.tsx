@@ -17,14 +17,6 @@ const date = (value: string) => {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
 };
-export const creditStatusGroup = (value: string | null) => {
-  const status = (value ?? '').toUpperCase();
-  if (status.includes('RECHAZ')) return 'RECHAZADA';
-  if (status.includes('APROB')) return 'APROBADA';
-  if (!status || ['PROCESO', 'PENDIENTE', 'SOLICIT', 'RADIC', 'ESTUDIO', 'VALID'].some((key) => status.includes(key))) return 'PROCESO';
-  return 'OTRO';
-};
-
 export function CreditRequestsView({ creditos, showForm, onToggleForm, onOpenCredit, children }: Props) {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('TODOS');
@@ -36,15 +28,17 @@ export function CreditRequestsView({ creditos, showForm, onToggleForm, onOpenCre
   const [pageSize, setPageSize] = useState(10);
   const counts = {
     TODOS: creditos.length,
-    PROCESO: creditos.filter((row) => creditStatusGroup(row.estado) === 'PROCESO').length,
-    APROBADA: creditos.filter((row) => creditStatusGroup(row.estado) === 'APROBADA').length,
-    RECHAZADA: creditos.filter((row) => creditStatusGroup(row.estado) === 'RECHAZADA').length
+    PROCESO: creditos.filter((row) => row.estadoGrupo === 'PROCESO').length,
+    APROBADA: creditos.filter((row) => row.estadoGrupo === 'APROBADA').length,
+    DESEMBOLSADA: creditos.filter((row) => row.estadoGrupo === 'DESEMBOLSADA').length,
+    PAGADA: creditos.filter((row) => row.estadoGrupo === 'PAGADA').length,
+    RECHAZADA: creditos.filter((row) => row.estadoGrupo === 'RECHAZADA').length
   };
   const filtered = creditos.filter((row) => {
     const query = search.trim().toLocaleLowerCase();
     const day = row.fechaRadicacion?.slice(0, 10) ?? '';
     return (!query || [row.nombreCliente, row.identificacionCliente, row.consecutivo, row.producto].some((value) => String(value ?? '').toLocaleLowerCase().includes(query)))
-      && (status === 'TODOS' || creditStatusGroup(row.estado) === status)
+      && (status === 'TODOS' || row.estadoGrupo === status)
       && (!product || String(row.idProductoCredito) === product)
       && (!from || day >= from) && (!to || day <= to);
   }).sort((a, b) => order === 'amount' ? b.montoSolicitado - a.montoSolicitado : order === 'client' ? a.nombreCliente.localeCompare(b.nombreCliente) : (Date.parse(b.fechaRadicacion) || 0) - (Date.parse(a.fechaRadicacion) || 0));
@@ -54,7 +48,7 @@ export function CreditRequestsView({ creditos, showForm, onToggleForm, onOpenCre
   const reset = () => { setSearch(''); setStatus('TODOS'); setProduct(''); setFrom(''); setTo(''); setPage(1); };
   const exportList = () => {
     const cell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""').replace(/^[=+@-]/, "'$&")}"`;
-    const lines = [['Consecutivo', 'Cliente', 'Identificación', 'Producto', 'Monto solicitado', 'Plazo', 'Cuota estimada', 'Estado', 'Fecha solicitud'], ...filtered.map((row) => [row.consecutivo, row.nombreCliente, row.identificacionCliente, row.producto, row.montoSolicitado, row.plazo, row.cuotaEstimada, row.estado, row.fechaRadicacion])];
+    const lines = [['Consecutivo', 'Cliente', 'Identificación', 'Producto', 'Monto solicitado', 'Plazo', 'Cuota estimada', 'Estado', 'Fecha solicitud'], ...filtered.map((row) => [row.consecutivo, row.nombreCliente, row.identificacionCliente, row.producto, row.montoSolicitado, row.plazo, row.cuotaEstimada, row.estadoTexto, row.fechaRadicacion])];
     const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.map((line) => line.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a'); link.href = url; link.download = 'solicitudes-credito.csv'; link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -66,7 +60,7 @@ export function CreditRequestsView({ creditos, showForm, onToggleForm, onOpenCre
     { label: 'Aprobadas', value: counts.APROBADA, note: 'Solicitudes aprobadas', icon: CheckCircle2, tone: 'green' },
     { label: 'Rechazadas', value: counts.RECHAZADA, note: 'Solicitudes rechazadas', icon: XCircle, tone: 'red' }
   ];
-  const statuses = [{ key: 'TODOS', label: 'Todos', icon: FileText }, { key: 'PROCESO', label: 'En proceso', icon: Clock3 }, { key: 'APROBADA', label: 'Aprobadas', icon: CheckCircle2 }, { key: 'RECHAZADA', label: 'Rechazadas', icon: XCircle }] as const;
+  const statuses = [{ key: 'TODOS', label: 'Todos', icon: FileText }, { key: 'PROCESO', label: 'En proceso', icon: Clock3 }, { key: 'APROBADA', label: 'Aprobadas', icon: CheckCircle2 }, { key: 'DESEMBOLSADA', label: 'Desembolsadas', icon: Wallet }, { key: 'PAGADA', label: 'Pagadas', icon: CheckCircle2 }, { key: 'RECHAZADA', label: 'Rechazadas', icon: XCircle }] as const;
   const statusOptions: DropdownOption[] = statuses.map(({ key, label, icon: Icon }) => ({ value: key, label, count: counts[key], icon: key === 'TODOS' ? <LayoutGrid size={16} /> : <Icon size={16} />, tone: key === 'APROBADA' ? 'green' : key === 'RECHAZADA' ? 'red' : 'blue' }));
   const productTones = ['purple', 'orange', 'cyan', 'blue'] as const;
   const orderOptions: DropdownOption[] = [
@@ -101,7 +95,7 @@ export function CreditRequestsView({ creditos, showForm, onToggleForm, onOpenCre
       <section className="requests-list">
         <div className="requests-list-heading"><div><h2>Listado de solicitudes <span>({filtered.length})</span></h2><p>Visualiza y gestiona las solicitudes de crédito registradas en el sistema.</p></div><div className="requests-sort-control"><SearchableDropdown label="Ordenar por" value={order} options={orderOptions} searchPlaceholder="Buscar criterio…" onChange={(value) => { setOrder(value); setPage(1); }} /></div></div>
         <div className="requests-table-scroll"><table><thead><tr><th>#</th><th>Cliente</th><th>Producto</th><th>Monto solicitado</th><th>Plazo</th><th>Cuota estimada</th><th>Estado</th><th>Fecha solicitud</th><th>Acción</th></tr></thead><tbody>
-          {rows.map((row) => <tr key={row.id}><td><button className="requests-credit-number" type="button" onClick={() => onOpenCredit(row.id)}>#{row.consecutivo}</button></td><td><strong>{row.nombreCliente}</strong><small>{row.identificacionCliente}</small></td><td>{row.producto}</td><td className="requests-amount">{money(row.montoSolicitado)}</td><td>{row.plazo} meses</td><td className="requests-amount">{row.cuotaEstimada == null ? '—' : money(row.cuotaEstimada)}</td><td><span className={`requests-state ${creditStatusGroup(row.estado).toLowerCase()}`}><i />{row.estado || 'En proceso'}</span></td><td>{date(row.fechaRadicacion)}</td><td><button type="button" className="requests-button detail" onClick={() => onOpenCredit(row.id)}>Ver detalle<ArrowRight size={13} /></button></td></tr>)}
+          {rows.map((row) => <tr key={row.id}><td><button className="requests-credit-number" type="button" onClick={() => onOpenCredit(row.id)}>#{row.consecutivo}</button></td><td><strong>{row.nombreCliente}</strong><small>{row.identificacionCliente}</small></td><td>{row.producto}</td><td className="requests-amount">{money(row.montoSolicitado)}</td><td>{row.plazo} meses</td><td className="requests-amount">{row.cuotaEstimada == null ? '—' : money(row.cuotaEstimada)}</td><td><span className={`requests-state ${row.estadoGrupo.toLowerCase()}`}><i />{row.estadoTexto}</span></td><td>{date(row.fechaRadicacion)}</td><td><button type="button" className="requests-button detail" onClick={() => onOpenCredit(row.id)}>Ver detalle<ArrowRight size={13} /></button></td></tr>)}
           {!rows.length && <tr><td colSpan={9} className="requests-empty"><FileText size={30} /><strong>{creditos.length ? 'No encontramos solicitudes con estos filtros' : 'Aún no hay solicitudes de crédito'}</strong><p>{creditos.length ? 'Prueba con otros criterios o limpia los filtros.' : 'Radica una nueva solicitud para comenzar.'}</p>{creditos.length > 0 && <button className="requests-button secondary" type="button" onClick={reset}>Limpiar filtros</button>}</td></tr>}
         </tbody></table></div>
         <footer className="requests-pagination"><span>Mostrando {filtered.length ? (currentPage - 1) * pageSize + 1 : 0} a {Math.min(currentPage * pageSize, filtered.length)} de {filtered.length} resultados</span><div><label>Filas por página <select aria-label="Filas por página" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}><option>10</option><option>20</option><option>50</option></select></label><button type="button" aria-label="Página anterior" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button><span className="requests-page">{currentPage} / {pages}</span><button type="button" aria-label="Página siguiente" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button></div></footer>

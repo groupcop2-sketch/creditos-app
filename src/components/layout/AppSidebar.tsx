@@ -23,19 +23,19 @@ export type ViewKey =
 export type ConfigTab = 'roles' | 'permisos' | 'modulos' | 'salarios' | 'fianzas' | 'apariencia';
 
 export const creditSubmodules = [
-  { key: 'solicitudes', label: 'Solicitudes', icon: ClipboardList },
-  { key: 'simulacion', label: 'Simulación', icon: Calculator },
-  { key: 'general', label: 'Productos', icon: Package },
-  { key: 'atributos', label: 'Condiciones y cargos', icon: SlidersHorizontal },
-  { key: 'tblAtributos', label: 'Catálogo atributos', icon: ListTree },
-  { key: 'convenios', label: 'Convenios', icon: Handshake },
-  { key: 'documentos', label: 'Documentación', icon: Files },
-  { key: 'etapas', label: 'Flujo del crédito', icon: GitBranch },
-  { key: 'parametros', label: 'Parámetros', icon: Settings2 },
-  { key: 'formatos', label: 'Formatos de créditos', icon: FileText },
-  { key: 'tasas', label: 'Tasas (Usura / DTF)', icon: Percent },
-  { key: 'plazos', label: 'Plazos de pago', icon: Clock },
-  { key: 'bancos', label: 'Entidades bancarias', icon: Landmark }
+  { key: 'solicitudes', label: 'Solicitudes', icon: ClipboardList, grupo: null },
+  { key: 'simulacion', label: 'Simulación', icon: Calculator, grupo: null },
+  { key: 'parametros', label: 'Parámetros financieros', icon: Settings2, grupo: 'Valores legales' },
+  { key: 'tasas', label: 'Tasas (Usura / DTF)', icon: Percent, grupo: 'Valores legales' },
+  { key: 'general', label: 'Productos', icon: Package, grupo: 'Producto' },
+  { key: 'atributos', label: 'Condiciones y cargos', icon: SlidersHorizontal, grupo: 'Producto' },
+  { key: 'tblAtributos', label: 'Catálogo atributos', icon: ListTree, grupo: 'Producto' },
+  { key: 'plazos', label: 'Plazos de pago', icon: Clock, grupo: 'Producto' },
+  { key: 'formatos', label: 'Formatos de créditos', icon: FileText, grupo: 'Producto' },
+  { key: 'etapas', label: 'Flujo del crédito', icon: GitBranch, grupo: 'Operación' },
+  { key: 'documentos', label: 'Documentación', icon: Files, grupo: 'Operación' },
+  { key: 'convenios', label: 'Convenios', icon: Handshake, grupo: 'Operación' },
+  { key: 'bancos', label: 'Entidades bancarias', icon: Landmark, grupo: 'Operación' }
 ] as const;
 
 export type ProductosCreditoTab = typeof creditSubmodules[number]['key'];
@@ -199,7 +199,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
         {isCreditosActive && showCreditSubmodules && (
           <div className="credit-submodules" id="sidebar-credit-submodules">
-            {creditSubmodules.map(({ key, label, icon: Icon }) => (
+            {creditSubmodules.map(({ key, label, icon: Icon, grupo }, index) => (
+              <React.Fragment key={key}>
+              {grupo && grupo !== creditSubmodules[index - 1]?.grupo && <span className="credit-submodule-group">{grupo}</span>}
               <button
                 key={key}
                 type="button"
@@ -210,6 +212,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 <span className="menu-icon-box"><Icon aria-hidden="true" /></span>
                 <span className="menu-text">{label}</span>
               </button>
+              </React.Fragment>
             ))}
           </div>
         )}
