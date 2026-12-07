@@ -22,7 +22,7 @@ import { PlazosPagoView } from './components/configuracion-financiera/PlazosPago
 import { FormatosCreditoView } from './components/configuracion-financiera/FormatosCreditoView';
 import { FinancierasIntegracionesView } from './components/configuracion-financiera/FinancierasIntegracionesView';
 import { TiposFianzasView } from './components/configuracion-financiera/TiposFianzasView';
-import { TiposSalariosView } from './components/configuracion-financiera/TiposSalariosView';
+import { ParametrosFinancierosView } from './components/configuracion-financiera/ParametrosFinancierosView';
 import { DocuSignFirmasView } from './components/docusign/DocuSignFirmasView';
 import { DocuSignStateMachine } from './components/docusign/DocuSignStateMachine';
 import { SendDocumentsDrawer } from './components/creditos/SendDocumentsDrawer';
@@ -73,7 +73,6 @@ import {
   type IdentificationTypeRow,
   type LibranzeraRow,
   type PermissionRow,
-  type ParametroFinancieroRow,
   type PlazoPagoItem,
   type PortalCatalogs,
   type PortalCliente,
@@ -454,15 +453,6 @@ type FormulaCalculoFormState = {
   aplicaMinimo: boolean;
   aplicaMaximo: boolean;
   multiplicaPorPlazo: boolean;
-};
-
-type ParametroFinancieroFormState = {
-  codigo: string;
-  nombre: string;
-  valor: string;
-  unidad: string;
-  vigenciaDesde: string;
-  vigenciaHasta: string;
 };
 
 type ProductoConvenioFormState = {
@@ -1030,15 +1020,6 @@ const INITIAL_TBL_ATRIBUTOS: TblAtributoItem[] = [];
 const INITIAL_FORMULAS_CATALOG: string[] = [];
 const INITIAL_TIPOS_CALCULO_LIST: FormulaCalculoRow[] = [];
 
-const initialParametroFinancieroForm: ParametroFinancieroFormState = {
-  codigo: '',
-  nombre: '',
-  valor: '',
-  unidad: 'VALOR',
-  vigenciaDesde: new Date().toISOString().slice(0, 10),
-  vigenciaHasta: ''
-};
-
 const initialProductoConvenioForm: ProductoConvenioFormState = {
   idEmpresa: '',
   cupoTotal: '',
@@ -1392,8 +1373,6 @@ function App() {
   });
   const [showProductDrawer, setShowProductDrawer] = useState(false);
   const [productosCredito, setProductosCredito] = useState<ProductoCreditoRow[]>([]);
-  const [parametrosFinancieros, setParametrosFinancieros] = useState<ParametroFinancieroRow[]>([]);
-  const [parametroFinancieroForm, setParametroFinancieroForm] = useState<ParametroFinancieroFormState>(initialParametroFinancieroForm);
   const [selectedProductoCreditoId, setSelectedProductoCreditoId] = useState<number | null>(null);
   const [formatosCreditoList, setFormatosCreditoList] = useState<FormatoCreditoItem[]>([]);
   const [plazosPagoList, setPlazosPagoList] = useState<PlazoPagoItem[]>([]);
@@ -4029,35 +4008,6 @@ function App() {
       setMessage('Nueva version creada con atributos, documentos y flujo copiados');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'No se pudo crear la version del producto');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSaveParametroFinanciero = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!session) return;
-    if (!parametroFinancieroForm.codigo.trim() || !parametroFinancieroForm.nombre.trim() || !parametroFinancieroForm.valor || !parametroFinancieroForm.vigenciaDesde) {
-      setMessage('Codigo, nombre, valor y vigencia desde son obligatorios.');
-      return;
-    }
-    setLoading(true);
-    setMessage('');
-    try {
-      await api.createParametroFinanciero(session.token, {
-        codigo: parametroFinancieroForm.codigo.trim().toUpperCase(),
-        nombre: parametroFinancieroForm.nombre.trim(),
-        valor: Number(parametroFinancieroForm.valor),
-        unidad: parametroFinancieroForm.unidad,
-        vigenciaDesde: parametroFinancieroForm.vigenciaDesde,
-        vigenciaHasta: parametroFinancieroForm.vigenciaHasta || null
-      });
-      const parametros = await api.listParametrosFinancieros(session.token);
-      setParametrosFinancieros(parametros);
-      setParametroFinancieroForm(initialParametroFinancieroForm);
-      setMessage('Parametro financiero guardado');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudo guardar el parametro');
     } finally {
       setLoading(false);
     }
@@ -7977,11 +7927,17 @@ function App() {
                               </select></label>
                               <label className="product-field"><span>Dia de corte</span><input value={productoCreditoForm.diaCorte} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, diaCorte: event.target.value }))} placeholder="25" /></label>
                               <label className="product-field"><span>Dia pago oportuno</span><input value={productoCreditoForm.diaPagoOportuno} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, diaPagoOportuno: event.target.value }))} placeholder="30" /></label>
-                              <label className="product-field"><span>Mora despues de dias</span><input value={productoCreditoForm.moraDespuesVencimiento} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, moraDespuesVencimiento: event.target.value }))} placeholder="0" /></label>
-                              <label className="product-field"><span>Tasa mora mensual %</span><input value={productoCreditoForm.tasaMoraMensual} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, tasaMoraMensual: event.target.value }))} placeholder="2" /></label>
                               <label className="inline-check"><input type="checkbox" checked={productoCreditoForm.primeraCuotaMesSiguiente} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, primeraCuotaMesSiguiente: event.target.checked }))} />Primera cuota mes siguiente</label>
                               <label className="inline-check"><input type="checkbox" checked={productoCreditoForm.ajustarFinSemana} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, ajustarFinSemana: event.target.checked }))} />Ajustar fin de semana</label>
                               <label className="product-field"><span>Observacion calendario</span><input value={productoCreditoForm.observacionCalendario} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, observacionCalendario: event.target.value }))} placeholder="Regla especial" /></label>
+                            </div>
+                            <div className="product-feature-section mora-section">
+                              <h3>Interés por mora</h3>
+                              <p>Porcentaje mensual que se cobra sobre el valor vencido de cada cuota, por día de atraso.</p>
+                              <div className="field-grid four-cols">
+                                <label className="product-field"><span>Tasa de mora mensual (%)</span><input type="number" min="0" max="100" step="0.01" inputMode="decimal" value={productoCreditoForm.tasaMoraMensual} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, tasaMoraMensual: event.target.value }))} placeholder="2" /><small>Si se deja vacía se aplica 2 %. Usa 0 si el producto no cobra mora.</small></label>
+                                <label className="product-field"><span>Días de gracia</span><input type="number" min="0" step="1" value={productoCreditoForm.moraDespuesVencimiento} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, moraDespuesVencimiento: event.target.value }))} placeholder="0" /><small>Días después del vencimiento antes de empezar a cobrar.</small></label>
+                              </div>
                             </div>
                           </div>
                         )
@@ -8229,28 +8185,7 @@ function App() {
               </ProductConditionsView>
             )}
 
-            {productosCreditoTab === 'parametros' && (
-              <section className="content-grid credit-product-grid">
-                <form className="surface pagaduria-form" onSubmit={handleSaveParametroFinanciero}>
-                  <div className="surface-title"><div><span className="section-kicker">Variables del negocio</span><h2>Parametros financieros</h2></div><button type="submit" disabled={loading}>{loading ? 'Guardando...' : 'Guardar parametro'}</button></div>
-                  <div className="form-section">
-                    <h3>SMLMV, IVA y valores base</h3>
-                    <div className="field-grid five-cols">
-                      <label className="product-field"><span>Codigo *</span><input value={parametroFinancieroForm.codigo} onChange={(event) => setParametroFinancieroForm((current) => ({ ...current, codigo: event.target.value.toUpperCase() }))} placeholder="SMLMV" /></label>
-                      <label className="product-field"><span>Nombre *</span><input value={parametroFinancieroForm.nombre} onChange={(event) => setParametroFinancieroForm((current) => ({ ...current, nombre: event.target.value }))} placeholder="Salario minimo" /></label>
-                      <label className="product-field"><span>Valor *</span><input value={parametroFinancieroForm.valor} onChange={(event) => setParametroFinancieroForm((current) => ({ ...current, valor: event.target.value }))} placeholder="0" /></label>
-                      <label className="product-field"><span>Unidad</span><select value={parametroFinancieroForm.unidad} onChange={(event) => setParametroFinancieroForm((current) => ({ ...current, unidad: event.target.value }))}><option value="VALOR">Valor</option><option value="PORCENTAJE">Porcentaje</option></select></label>
-                      <label className="product-field"><span>Vigencia desde *</span><input type="date" value={parametroFinancieroForm.vigenciaDesde} onChange={(event) => setParametroFinancieroForm((current) => ({ ...current, vigenciaDesde: event.target.value }))} /></label>
-                      <label className="product-field"><span>Vigencia hasta</span><input type="date" value={parametroFinancieroForm.vigenciaHasta} onChange={(event) => setParametroFinancieroForm((current) => ({ ...current, vigenciaHasta: event.target.value }))} /></label>
-                    </div>
-                  </div>
-                </form>
-                <section className="surface employees-panel">
-                  <div className="surface-title"><h2>Parametros configurados</h2><span>{parametrosFinancieros.length}</span></div>
-                  <div className="table-wrap"><table><thead><tr><th>Codigo</th><th>Nombre</th><th>Valor</th><th>Unidad</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr></thead><tbody>{parametrosFinancieros.map((item) => <tr key={item.id}><td>{item.codigo}</td><td>{item.nombre}</td><td>{item.unidad === 'PORCENTAJE' ? String(item.valor) + '%' : formatMoney(item.valor)}</td><td>{item.unidad}</td><td>{item.vigenciaDesde}</td><td>{item.vigenciaHasta ?? '-'}</td><td>{item.activo ? 'Activo' : 'Inactivo'}</td></tr>)}</tbody></table></div>
-                </section>
-              </section>
-            )}
+            {productosCreditoTab === 'parametros' && session && <ParametrosFinancierosView token={session.token} notify={notify} />}
 
             {productosCreditoTab === 'tblAtributos' && (
               <AttributeCatalogView
@@ -9000,7 +8935,7 @@ function App() {
             )}
 
             {configTab === 'salarios' && session && (
-              <TiposSalariosView token={session.token} notify={notify} />
+              <ParametrosFinancierosView token={session.token} notify={notify} />
             )}
 
             {configTab === 'fianzas' && session && (
@@ -9011,7 +8946,7 @@ function App() {
 
         {view === 'salarios' && session && (
           <section className="surface" style={{ padding: '24px' }}>
-            <TiposSalariosView token={session.token} notify={notify} />
+            <ParametrosFinancierosView token={session.token} notify={notify} />
           </section>
         )}
 
