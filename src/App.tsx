@@ -2210,7 +2210,7 @@ function App() {
         tblAtributosResponse
       ] = await Promise.all([
         api.listProductosCreditoCatalogs(session.token),
-        api.listProductosCredito(session.token),
+        api.listProductosCredito(session.token).catch(() => []), // needs productos-creditos:read; must not block the credit list
         api.listCreditosCatalogs(session.token),
         api.listCreditos(session.token),
         api.listEmployeeCatalogs(session.token),
@@ -2696,7 +2696,8 @@ function App() {
     setCatalogModules([]);
     setUserModules([]);
     setIdentificationTypes([]);
-    notify('Sesión cerrada.', 'success');
+    // Full reload: no screen or data of the previous user survives into the next login.
+    window.location.reload();
   };
 
   const handlePortalRegister = async (event: FormEvent) => {
