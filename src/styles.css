@@ -9297,3 +9297,11 @@ fieldset:disabled .estudio-money {
 .ajuste-panel .estudio-result dt small { color: var(--text-muted); font-weight: 400; }
 .ajuste-panel .estudio-link { align-self: flex-start; }
 @media (max-width: 640px) { .ajuste-pendiente { flex-direction: column; } }
+
+/* Business lines per user (security access panel) */
+.lineas-usuario { border: 1px solid var(--border, #e4e7ec); border-radius: 10px; padding: 12px; margin-top: 14px; display: grid; gap: 8px; }
+.lineas-usuario legend { font-weight: 700; padding: 0 6px; }
+.lineas-usuario > small { color: var(--muted, #5a6577); }
+.lineas-usuario > button { justify-self: start; }
+.lineas-usuario .lineas-ok { color: #067647; margin: 0; font-size: 13px; }
+.lineas-usuario .lineas-error { color: #b42318; margin: 0; font-size: 13px; }

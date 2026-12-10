@@ -357,6 +357,7 @@ export type SocioRow = {
   idTipoCuenta: number | null;
   tipoCuenta: string | null;
   numeroCuenta: string | null;
+  idLineaNegocio?: number | null;
   inversiones: number;
   montoInvertido: number;
   montoAsignado: number;
@@ -520,6 +521,8 @@ export type ProductoCreditoRow = {
   tipoCredito: string;
   idLibranzera: number | null;
   libranzera: string | null;
+  idLineaNegocio?: number | null;
+  lineaNegocio?: string | null;
   montoMinimo: number | null;
   montoMaximo: number | null;
   salarioMinimo: number | null;
@@ -882,8 +885,11 @@ export type ProductosCreditoCatalogs = {
   documentos: AddressCatalogItem[];
   etapas: AddressCatalogItem[];
   libranzeras: AddressCatalogItem[];
+  lineasNegocio?: LineaNegocio[];
   atributosCatalogo?: AtributoCatalogoRow[];
 };
+
+export type LineaNegocio = { id: number; nombre: string };
 
 export type TipoEstudio = 'LIBRANZA' | 'LIBRE_INVERSION';
 
@@ -1574,8 +1580,9 @@ export async function request<T>(path: string, options: RequestInit = {}, token?
 }
 
 export const api = {
-  getDashboardGerencial: (token: string, fechaInicio = '', fechaFin = '') => {
+  getDashboardGerencial: (token: string, fechaInicio = '', fechaFin = '', idLineaNegocio = '') => {
     const query = new URLSearchParams();
+    if (idLineaNegocio) query.set('idLineaNegocio', idLineaNegocio);
     if (fechaInicio) query.set('fechaInicio', fechaInicio);
     if (fechaFin) query.set('fechaFin', fechaFin);
     const suffix = query.size ? `?${query.toString()}` : '';
@@ -1589,7 +1596,7 @@ export const api = {
     const suffix = query.size ? `?${query.toString()}` : '';
     return request<OperativoReporte>(`/api/v1/dashboard/operativo${suffix}`, {}, token);
   },
-  getReporteCartera: (token: string, filters: { fechaInicio?: string; fechaFin?: string; idEmpresa?: string; idProducto?: string; idSocio?: string; estado?: string }) => {
+  getReporteCartera: (token: string, filters: { fechaInicio?: string; fechaFin?: string; idEmpresa?: string; idProducto?: string; idSocio?: string; estado?: string; idLineaNegocio?: string }) => {
     const query = new URLSearchParams();
     Object.entries(filters).forEach(([key, value]) => {
       if (value) query.set(key, value);
@@ -1655,6 +1662,10 @@ export const api = {
   createModule: (token: string, body: CreateModuleBody) => request<CatalogModule>('/api/v1/security/modulos', { method: 'POST', body: JSON.stringify(body) }, token),
   createSubmodule: (token: string, body: CreateSubmoduleBody) =>
     request<CatalogSubmodule>('/api/v1/security/submodulos', { method: 'POST', body: JSON.stringify(body) }, token),
+  listLineasNegocio: (token: string) => request<LineaNegocio[]>('/api/v1/security/lineas-negocio', {}, token),
+  getLineasUsuario: (token: string, userId: number) => request<number[]>(`/api/v1/security/usuarios/${userId}/lineas-negocio`, {}, token),
+  updateLineasUsuario: (token: string, userId: number, lineaIds: number[]) =>
+    request<{ updated: boolean }>(`/api/v1/security/usuarios/${userId}/lineas-negocio`, { method: 'PUT', body: JSON.stringify({ lineaIds }) }, token),
   updateUserRoles: (token: string, userId: number, roleIds: number[]) =>
     request<{ updated: boolean }>(`/api/v1/security/usuarios/${userId}/roles`, { method: 'PUT', body: JSON.stringify({ roleIds }) }, token),
   getRolePermissions: (token: string, roleId: number) => request<PermissionRow[]>(`/api/v1/security/roles/${roleId}/permisos`, {}, token),
