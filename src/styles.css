@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: var(--font-body);
+  --font-heading: 'Space Grotesk', var(--font-body);
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
   /* Marca «Banca privada»: un marino de marca, oro solo como acento */
@@ -9305,3 +9305,14 @@ fieldset:disabled .estudio-money {
 .lineas-usuario > button { justify-self: start; }
 .lineas-usuario .lineas-ok { color: #067647; margin: 0; font-size: 13px; }
 .lineas-usuario .lineas-error { color: #b42318; margin: 0; font-size: 13px; }
+
+/* Traslado de pagaduría */
+.traslado-panel .estudio-header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.traslado-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+.traslado-form .traslado-obs, .traslado-form .estudio-error, .traslado-form .estudio-actions { grid-column: 1 / -1; }
+.traslado-form select, .traslado-form input, .traslado-form textarea { min-height: 42px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-surface); color: var(--text-main); font: inherit; }
+.traslado-aviso { margin: 10px 0 0; padding: 10px 14px; border-left: 4px solid #0FB37E; background: rgba(15, 179, 126, 0.08); border-radius: 8px; }
+.traslado-tabla { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 13px; }
+.traslado-tabla th, .traslado-tabla td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); text-align: left; }
+.traslado-tabla th { color: var(--text-muted); font-weight: 600; }
+@media (max-width: 760px) { .traslado-form { grid-template-columns: 1fr; } }

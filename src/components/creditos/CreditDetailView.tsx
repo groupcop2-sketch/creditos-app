@@ -14,6 +14,7 @@ import { CreditHistoryDrawer } from './CreditHistoryDrawer';
 import { EstudioCreditoPanel } from './EstudioCreditoPanel';
 import { AjusteCondicionesPanel } from './AjusteCondicionesPanel';
 import { SoportesClientePanel } from './SoportesClientePanel';
+import { TrasladoPagaduriaPanel } from './TrasladoPagaduriaPanel';
 import { RadicacionResumen } from './RadicacionResumen';
 import { DesembolsoPanel } from './DesembolsoPanel';
 import { VisacionPanel } from './VisacionPanel';
@@ -342,6 +343,11 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
       </div>
 
       {vista === 'detalle' && expediente && <CreditoDetallePanel key={credito.id} token={token} expediente={expediente} formatMoney={formatMoney} />}
+      {vista === 'detalle' && expediente && (
+        <TrasladoPagaduriaPanel key={`traslado-${credito.id}`} token={token} creditoId={credito.id} empresaActual={credito.empresa}
+          puedeTrasladar={Boolean(permisos?.includes('creditos:update'))} formatMoney={formatMoney}
+          onTrasladado={() => onReloadCredito?.(credito.id)} />
+      )}
 
       {vista === 'gestion' && <>
       {/* 4. HORIZONTAL CONNECTED STEPPER (PIPELINE) */}
