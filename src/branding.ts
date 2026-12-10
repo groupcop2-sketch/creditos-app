@@ -11,10 +11,13 @@ export type Branding = {
 };
 
 const API_URL = import.meta.env.VITE_API_URL || '';
+/** The software's own name and icon: fixed. Each client company configures its name, logo and colors on top. */
+export const SOFTWARE = { nombre: 'NOMIA', lema: 'Gestión integral de créditos', icono: '/nomia/nomia-app-icon.svg' } as const;
+
 export const DEFAULT_BRANDING: Branding = {
-  nombreComercial: 'Creditos App',
-  colorPrimario: '#14325c',
-  colorAcento: '#c49a45',
+  nombreComercial: SOFTWARE.nombre,
+  colorPrimario: '#12284D',
+  colorAcento: '#0FB37E',
   logoUrl: null,
   urlPortal: null,
   correoSoporte: null,
@@ -44,7 +47,9 @@ export function useBranding() {
     if (!cache) void refreshBranding();
     return () => { listeners.delete(setBranding); };
   }, []);
-  useEffect(() => { document.title = branding.nombreComercial; }, [branding.nombreComercial]);
+  useEffect(() => {
+    document.title = branding.nombreComercial === SOFTWARE.nombre ? `${SOFTWARE.nombre} · ${SOFTWARE.lema}` : `${branding.nombreComercial} · ${SOFTWARE.nombre}`;
+  }, [branding.nombreComercial]);
   return branding;
 }
 
@@ -64,10 +69,6 @@ export function shade(hex: string, amount: number) {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }
 
-/** Logo image when configured, otherwise the initials badge. `className` styles the badge. */
-export const BrandMark: React.FC<{ branding: Branding; className: string; imgClassName?: string }> = ({ branding, className, imgClassName }) => {
-  const src = logoSrc(branding);
-  return src
-    ? React.createElement('img', { src, alt: branding.nombreComercial, className: imgClassName ?? 'brand-logo-img' })
-    : React.createElement('span', { className, 'aria-hidden': true }, iniciales(branding.nombreComercial));
-};
+/** The client company's logo when configured, otherwise the NOMIA icon. */
+export const BrandMark: React.FC<{ branding: Branding; className: string; imgClassName?: string }> = ({ branding, imgClassName }) =>
+  React.createElement('img', { src: logoSrc(branding) ?? SOFTWARE.icono, alt: branding.nombreComercial, className: imgClassName ?? 'brand-logo-img' });

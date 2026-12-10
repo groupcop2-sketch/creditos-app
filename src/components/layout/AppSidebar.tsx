@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ClipboardList, Package, SlidersHorizontal, ListTree, Handshake, Files, GitBranch, Settings2, FileText, Percent, Clock, Landmark, ChevronRight, Calculator, ShieldCheck, Receipt, Database } from 'lucide-react';
 import type { CatalogModule, SecurityUser } from '../../api';
-import { BrandMark, type Branding } from '../../branding';
+import { BrandMark, SOFTWARE, type Branding } from '../../branding';
 
 export type ViewKey =
   | 'dashboard'
@@ -114,7 +114,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         <BrandMark branding={branding} className="brand-mark" />
         <div className="brand-text">
           <strong>{branding.nombreComercial}</strong>
-          <small>Panel administrativo</small>
+          <small>{branding.nombreComercial === SOFTWARE.nombre ? SOFTWARE.lema : `con ${SOFTWARE.nombre}`}</small>
         </div>
       </div>
 

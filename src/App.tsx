@@ -4,7 +4,7 @@ import { PermissionsCatalog } from './components/PermissionsCatalog';
 import { SuperAdminView } from './components/SuperAdminView';
 import { RecaudoView } from './components/recaudo/RecaudoView';
 import { UtilitariosView } from './components/utilitarios/UtilitariosView';
-import { BrandMark, shade, useBranding } from './branding';
+import { BrandMark, shade, SOFTWARE, useBranding } from './branding';
 const API_URL = import.meta.env.VITE_API_URL || "";
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
@@ -515,8 +515,8 @@ const palettes: Record<PaletteKey, Palette> = {
   // Colors come from the Super Admin brand at runtime (see activePalette).
   marca: {
     name: 'Marca de la empresa',
-    primary: '#14325c',
-    primaryDark: '#0c2140',
+    primary: '#12284D',
+    primaryDark: '#0A1A33',
     accent: '#1b3a6b'
   },
   azul: {
@@ -5650,7 +5650,7 @@ function App() {
         <aside className="login-brand">
           <div className="login-logo">
             <BrandMark branding={branding} className="login-logo-mark" imgClassName="login-logo-img" />
-            <span className="login-logo-text"><strong>{branding.nombreComercial}</strong><small>Libranzas y cartera</small></span>
+            <span className="login-logo-text"><strong>{branding.nombreComercial}</strong><small>{SOFTWARE.lema}</small></span>
           </div>
           <div className="login-brand-copy">
             <h1>Gestión de créditos de libranza, de punta a punta.</h1>
@@ -5662,7 +5662,7 @@ function App() {
             </ul>
           </div>
           <footer className="login-brand-footer">
-            <span>© {new Date().getFullYear()} {branding.nombreComercial}</span>
+            <span>© {new Date().getFullYear()} {branding.nombreComercial}{branding.nombreComercial === SOFTWARE.nombre ? '' : ` · con ${SOFTWARE.nombre}`}</span>
             <span className={`login-status login-status-${apiStatusTone}`} title={apiStatus}>{apiStatusLabel}</span>
           </footer>
         </aside>
