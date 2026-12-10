@@ -90,8 +90,10 @@ import {
   type SocioRow,
   type SociosCatalogs,
   type TasaReferenciaItem,
-  type UserRow
+  type UserRow,
+  type LineaNegocio
 } from './api';
+import { LineasUsuarioPanel } from './components/LineasUsuarioPanel';
 
 type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'utilitarios' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
 type ConfigTab = 'roles' | 'permisos' | 'modulos' | 'salarios' | 'fianzas' | 'apariencia';
@@ -282,6 +284,7 @@ type SocioFormState = {
   idBanco: string;
   idTipoCuenta: string;
   numeroCuenta: string;
+  idLineaNegocio: string;
 };
 
 type InversionFormState = {
@@ -392,6 +395,7 @@ type ProductoCreditoFormState = {
   idTipoCredito: string;
   tipoTasa: string;
   idLibranzera: string;
+  idLineaNegocio: string;
   montoMinimo: string;
   montoMaximo: string;
   salarioMinimo: string;
@@ -650,6 +654,7 @@ const initialEmpleadoForm: EmpleadoFormState = {
 };
 
 const initialSocioForm: SocioFormState = {
+  idLineaNegocio: '',
   identificacion: '',
   primerNombre: '',
   segundoNombre: '',
@@ -812,6 +817,7 @@ const initialProductoCreditoForm: ProductoCreditoFormState = {
   idTipoCredito: '',
   tipoTasa: 'FIJA',
   idLibranzera: '',
+  idLineaNegocio: '',
   montoMinimo: '',
   montoMaximo: '',
   salarioMinimo: '',
@@ -1230,10 +1236,11 @@ function App() {
     }
   });
   const [dashboard, setDashboard] = useState<DashboardGerencial | null>(null);
-  const [dashboardFilters, setDashboardFilters] = useState({ fechaInicio: '', fechaFin: '' });
+  const [dashboardFilters, setDashboardFilters] = useState({ fechaInicio: '', fechaFin: '', idLineaNegocio: '' });
+  const [lineasNegocio, setLineasNegocio] = useState<LineaNegocio[]>([]);
   const [carteraReporte, setCarteraReporte] = useState<CarteraReporte | null>(null);
   const [operativoReporte, setOperativoReporte] = useState<OperativoReporte | null>(null);
-  const [carteraFilters, setCarteraFilters] = useState({ fechaInicio: '', fechaFin: '', idEmpresa: '', idProducto: '', idSocio: '', estado: '' });
+  const [carteraFilters, setCarteraFilters] = useState({ fechaInicio: '', fechaFin: '', idEmpresa: '', idProducto: '', idSocio: '', estado: '', idLineaNegocio: '' });
   const [apiStatus, setApiStatus] = useState('Conectando a la API...');
   const [view, setView] = useState<ViewKey>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -1509,6 +1516,7 @@ function App() {
   useEffect(() => {
     if (!session) return;
     void reloadSecurityData();
+    api.listLineasNegocio(session.token).then(setLineasNegocio).catch(() => setLineasNegocio([]));
   }, [session]);
 
   useEffect(() => {
@@ -1837,7 +1845,8 @@ function App() {
       setDashboard(await api.getDashboardGerencial(
         session.token,
         dashboardFilters.fechaInicio,
-        dashboardFilters.fechaFin
+        dashboardFilters.fechaFin,
+        dashboardFilters.idLineaNegocio
       ));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'No se pudo cargar el dashboard gerencial');
@@ -3189,7 +3198,8 @@ function App() {
         idTipoIdentificacion: Number(socioForm.idTipoIdentificacion),
         idBanco: socioForm.idBanco ? Number(socioForm.idBanco) : null,
         idTipoCuenta: socioForm.idTipoCuenta ? Number(socioForm.idTipoCuenta) : null,
-        numeroCuenta: socioForm.numeroCuenta || null
+        numeroCuenta: socioForm.numeroCuenta || null,
+        idLineaNegocio: socioForm.idLineaNegocio ? Number(socioForm.idLineaNegocio) : null
       };
       const created = editingSocio
         ? await api.updateSocio(session.token, editingSocio.id, socioPayload)
@@ -3236,7 +3246,8 @@ function App() {
       } : { ...initialSocioForm.direccion, idCiudad: txt(socio.idCiudad) },
       idBanco: txt(socio.idBanco),
       idTipoCuenta: txt(socio.idTipoCuenta),
-      numeroCuenta: txt(socio.numeroCuenta)
+      numeroCuenta: txt(socio.numeroCuenta),
+      idLineaNegocio: txt(socio.idLineaNegocio)
     });
     setSocioCitySearch('');
     setEditingSocio(socio);
@@ -3757,6 +3768,7 @@ function App() {
     idTipoCredito: Number(productoCreditoForm.idTipoCredito),
     tipoTasa: productoCreditoForm.tipoTasa,
     idLibranzera: productoCreditoForm.idLibranzera ? Number(productoCreditoForm.idLibranzera) : null,
+    idLineaNegocio: productoCreditoForm.idLineaNegocio ? Number(productoCreditoForm.idLineaNegocio) : null,
     montoMinimo: productoCreditoForm.montoMinimo ? Number(productoCreditoForm.montoMinimo) : null,
     montoMaximo: productoCreditoForm.montoMaximo ? Number(productoCreditoForm.montoMaximo) : null,
     salarioMinimo: productoCreditoForm.salarioMinimo ? Number(productoCreditoForm.salarioMinimo) : null,
@@ -3862,6 +3874,7 @@ function App() {
       idTipoCredito: String(producto.idTipoCredito),
       tipoTasa: producto.tipoTasa,
       idLibranzera: String(producto.idLibranzera ?? ''),
+      idLineaNegocio: String(producto.idLineaNegocio ?? ''),
       montoMinimo: String(producto.montoMinimo ?? ''),
       montoMaximo: String(producto.montoMaximo ?? ''),
       salarioMinimo: String(producto.salarioMinimo ?? ''),
@@ -5834,6 +5847,12 @@ function App() {
               <div className="dashboard-filters">
                 <label>Desde<input type="date" value={dashboardFilters.fechaInicio} onChange={(event) => setDashboardFilters((current) => ({ ...current, fechaInicio: event.target.value }))} /></label>
                 <label>Hasta<input type="date" value={dashboardFilters.fechaFin} onChange={(event) => setDashboardFilters((current) => ({ ...current, fechaFin: event.target.value }))} /></label>
+                {lineasNegocio.length > 1 && (
+                  <select value={dashboardFilters.idLineaNegocio} onChange={(event) => setDashboardFilters((current) => ({ ...current, idLineaNegocio: event.target.value }))}>
+                    <option value="">Todas las líneas</option>
+                    {lineasNegocio.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+                  </select>
+                )}
                 <button type="button" onClick={reloadDashboard}>Aplicar</button>
               </div>
             </div>
@@ -6777,6 +6796,12 @@ function App() {
                               {sociosCatalogs.tiposCuenta.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
                             </select>
                             <input value={socioForm.numeroCuenta} onChange={(event) => setSocioForm((current) => ({ ...current, numeroCuenta: event.target.value }))} placeholder="Cuenta de ahorros / bancaria" />
+                            {lineasNegocio.length > 1 && (
+                              <select value={socioForm.idLineaNegocio} onChange={(event) => setSocioForm((current) => ({ ...current, idLineaNegocio: event.target.value }))}>
+                                <option value="">Línea principal (P&S)</option>
+                                {lineasNegocio.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+                              </select>
+                            )}
                           </div>
                         </div>
                       )
@@ -7646,6 +7671,12 @@ function App() {
               <div className="field-grid six-cols">
                 <label>Desde<input type="date" value={carteraFilters.fechaInicio} onChange={(event) => setCarteraFilters((current) => ({ ...current, fechaInicio: event.target.value }))} /></label>
                 <label>Hasta<input type="date" value={carteraFilters.fechaFin} onChange={(event) => setCarteraFilters((current) => ({ ...current, fechaFin: event.target.value }))} /></label>
+                {lineasNegocio.length > 1 && (
+                  <select value={carteraFilters.idLineaNegocio} onChange={(event) => setCarteraFilters((current) => ({ ...current, idLineaNegocio: event.target.value }))}>
+                    <option value="">Todas las líneas</option>
+                    {lineasNegocio.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+                  </select>
+                )}
                 <select value={carteraFilters.idEmpresa} onChange={(event) => setCarteraFilters((current) => ({ ...current, idEmpresa: event.target.value }))}>
                   <option value="">Empresa</option>
                   {(carteraReporte?.filtros.empresas ?? []).map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
@@ -7870,6 +7901,10 @@ function App() {
                                 <option value="">Libranzera</option>
                                 {productosCreditoCatalogs.libranzeras.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
                               </select></label>
+                              <label className="product-field"><span>Línea de negocio</span><select value={productoCreditoForm.idLineaNegocio} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, idLineaNegocio: event.target.value }))}>
+                                <option value="">Línea principal (P&S)</option>
+                                {(productosCreditoCatalogs.lineasNegocio ?? []).map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+                              </select><small>Los usuarios con líneas asignadas solo ven los créditos de su línea.</small></label>
                               <label className="product-field"><span>Tope minimo</span><input value={productoCreditoForm.montoMinimo} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, montoMinimo: event.target.value }))} placeholder="Monto minimo aprobado" /><small>Monto minimo que puede solicitarse.</small></label>
                               <label className="product-field"><span>Tope maximo</span><input value={productoCreditoForm.montoMaximo} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, montoMaximo: event.target.value }))} placeholder="Monto maximo aprobado" /><small>Limite superior del producto.</small></label>
                               <label className="product-field"><span>Salario minimo</span><input value={productoCreditoForm.salarioMinimo} onChange={(event) => setProductoCreditoForm((current) => ({ ...current, salarioMinimo: event.target.value }))} placeholder="Ingreso minimo requerido" /></label>
@@ -8750,6 +8785,7 @@ function App() {
                   </label>
                 ))}
               </div>
+              {session && selectedUserId && <LineasUsuarioPanel key={selectedUserId} token={session.token} userId={selectedUserId} />}
             </aside>
 
             <section className="surface full-span">
