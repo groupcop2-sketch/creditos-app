@@ -81,7 +81,8 @@ export const VisacionPanel: React.FC<Props> = ({ token, creditoId, readOnly = fa
     setSavingAprob(true);
     setFeedback(null);
     try {
-      if (aprobFile && aprobFile.size > 8 * 1024 * 1024) throw new Error('El soporte supera 8 MB');
+      // shortcut: base64 en JSON por Vercel (tope 4.5 MB por petición), así que 3 MB reales; subir directo a S3 si se necesitan archivos más grandes.
+      if (aprobFile && aprobFile.size > 3 * 1024 * 1024) throw new Error('El soporte supera 3 MB. Comprime el PDF o envía una imagen más liviana.');
       const archivo = aprobFile ? { nombre: aprobFile.name, mimeType: aprobFile.type, base64: await fileToBase64(aprobFile) } : null;
       const registro = await api.registrarAprobacionEmpresa(token, creditoId, { ...aprob, cargo: aprob.cargo || null, observacion: aprob.observacion || null, archivo });
       setInfo((current) => (current ? { ...current, aprobacionEmpresa: registro } : current));
