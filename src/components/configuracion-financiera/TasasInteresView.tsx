@@ -7,13 +7,17 @@ interface Props {
   notify: (text: string, tone?: 'info' | 'success' | 'warning' | 'error') => void;
 }
 
+type TipoTasa = 'USURA' | 'IBC' | 'DTF';
+
+const TAB_LABELS: Record<TipoTasa, string> = { USURA: 'USURA', IBC: 'INTERÉS BANCARIO CORRIENTE', DTF: 'DTF' };
+
 const MONTHS = [
   'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
   'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
 ];
 
 export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
-  const [activeTab, setActiveTab] = useState<'USURA' | 'DTF'>('USURA');
+  const [activeTab, setActiveTab] = useState<TipoTasa>('USURA');
   const [tasas, setTasas] = useState<TasaReferenciaItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
@@ -21,7 +25,7 @@ export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
 
   // Endpoint datos.gov.co
   const [endpointUrl, setEndpointUrl] = useState(
-    'https://www.datos.gov.co/resource/pare-7x5i.json?$order=vigencia_desde%20DESC&$limit=10'
+    'https://www.datos.gov.co/resource/pare-7x5i.json?modalidad=CONSUMO%20Y%20ORDINARIO&$order=vigencia_desde%20DESC&$limit=24'
   );
   const [showEndpointTools, setShowEndpointTools] = useState(false);
   const [validatingEndpoint, setValidatingEndpoint] = useState(false);
@@ -165,7 +169,7 @@ export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
       <div className="module-topbar">
         <div className="module-title-area">
           <h2 className="module-title">Tasas</h2>
-          <span className="module-subtitle">Tasas de usura, DTF e interés de mora certificadas por Superfinanciera</span>
+          <span className="module-subtitle">Tasas de usura, interés bancario corriente (IBC) y DTF certificadas por Superfinanciera</span>
         </div>
         <div className="module-actions">
           <button
@@ -200,26 +204,19 @@ export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
 
       {/* Tabs USURA / DTF */}
       <div className="tabs-header-bar">
-        <button
-          type="button"
-          className={`tab-btn-pill ${activeTab === 'USURA' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('USURA');
-            setPage(1);
-          }}
-        >
-          USURA
-        </button>
-        <button
-          type="button"
-          className={`tab-btn-pill ${activeTab === 'DTF' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('DTF');
-            setPage(1);
-          }}
-        >
-          DTF
-        </button>
+        {(Object.keys(TAB_LABELS) as TipoTasa[]).map((tipo) => (
+          <button
+            key={tipo}
+            type="button"
+            className={`tab-btn-pill ${activeTab === tipo ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab(tipo);
+              setPage(1);
+            }}
+          >
+            {TAB_LABELS[tipo]}
+          </button>
+        ))}
       </div>
 
       {/* Panel Datos.gov.co Tools */}
@@ -240,8 +237,8 @@ export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
           </div>
           <p className="endpoint-desc">
             Consulta oficial del dataset de la Superintendencia Financiera de Colombia (SFC) para la Tasa de Interés
-            Bancario Corriente (TIBC, dataset <code>pare-7x5i</code>). La tasa de usura se calcula automáticamente como
-            1.5 veces el interés bancario corriente de consumo y ordinario.
+            Bancario Corriente (TIBC, dataset <code>pare-7x5i</code>). Al sincronizar se guarda el interés bancario corriente de
+            la modalidad consumo y ordinario y, a partir de él, la tasa de usura (1.5 veces el IBC).
           </p>
 
           <div className="endpoint-input-group">
@@ -323,7 +320,7 @@ export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
               <th>MES</th>
               <th>AÑO</th>
               <th>BASE</th>
-              <th>{activeTab === 'USURA' ? 'USURA E.A' : 'DTF E.A'}</th>
+              <th>{activeTab === 'IBC' ? 'IBC' : activeTab} E.A</th>
               <th>DIARIA</th>
               <th>SEMANAL</th>
               <th>MENSUAL</th>
@@ -398,7 +395,7 @@ export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
         <div className="modal-backdrop">
           <div className="modal-dialog modal-md">
             <div className="modal-header">
-              <h3>{`Crear tasa ${activeTab}`}</h3>
+              <h3>{`Crear tasa ${TAB_LABELS[activeTab]}`}</h3>
               <button type="button" className="btn-close-modal" onClick={() => setModalOpen(false)}>
                 <X size={18} />
               </button>
