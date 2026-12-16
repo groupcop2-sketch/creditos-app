@@ -5828,7 +5828,7 @@ function App() {
             onToggleSidebar={() => setSidebarOpen((current) => !current)}
           />
 
-        {!isProductosCreditoModule && (
+        {!isProductosCreditoModule && view !== 'reportes' && (
           <section className="metrics-strip">
             {overview.map((item) => (
               <div key={item.label} className="metric-item">

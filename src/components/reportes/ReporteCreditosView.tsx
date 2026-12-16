@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Banknote, Building2, ChevronLeft, ChevronRight, Download, FileText, HandCoins, Layers, Package, Search, SlidersHorizontal, Wallet } from 'lucide-react';
-import { api, type AddressCatalogItem, type LineaNegocio, type ReporteCreditos, type ReporteCreditosFiltros, type ReporteCreditosGrupo } from '../../api';
+import { AlertTriangle, Banknote, ChevronLeft, ChevronRight, Columns3, Download, FileText, HandCoins, Layers, Search, SlidersHorizontal, Wallet } from 'lucide-react';
+import { api, type AddressCatalogItem, type LineaNegocio, type ReporteCreditoFila, type ReporteCreditos, type ReporteCreditosFiltros, type ReporteCreditosGrupo } from '../../api';
 import { SearchableDropdown, type DropdownOption } from '../creditos/SearchableDropdown';
 import { DateRangePicker } from '../creditos/DateRangePicker';
 
@@ -9,8 +9,39 @@ type Props = { token: string; notify: (text: string, tone?: 'info' | 'success' |
 const ESTADOS = [['SOLICITADO', 'Solicitado'], ['EN_ESTUDIO', 'En estudio'], ['EN_PROCESO', 'En proceso'], ['EN_APROBACION', 'En aprobación'], ['DEVUELTO', 'Devuelto'],
   ['APROBADO', 'Aprobado'], ['DESEMBOLSADO', 'Desembolsado'], ['PAGADO', 'Pagado'], ['RECHAZADO', 'Rechazado'], ['ANULADO', 'Anulado']] as const;
 
+const COLUMNAS: [string, (c: ReporteCreditoFila) => unknown][] = [
+  ['Consecutivo', (c) => c.consecutivo], ['Estado', (c) => c.estadoTexto], ['Fecha radicación', (c) => c.fechaRadicacion], ['Identificación', (c) => c.identificacion],
+  ['Cliente', (c) => c.cliente], ['Correo', (c) => c.correo], ['Teléfono', (c) => c.telefono], ['Pagaduría', (c) => c.pagaduria], ['Línea de crédito', (c) => c.lineaCredito],
+  ['Tipo de crédito', (c) => c.tipoCredito], ['Línea de negocio', (c) => c.lineaNegocio], ['Libranzera', (c) => c.libranzera], ['Comercial', (c) => c.comercial],
+  ['Monto solicitado', (c) => c.montoSolicitado], ['Monto aprobado', (c) => c.montoAprobado], ['Valor crédito', (c) => c.valorCredito], ['Plazo', (c) => c.plazo],
+  ['Tasa mensual %', (c) => c.tasa], ['Tipo tasa', (c) => c.tipoTasa], ['Cuota', (c) => c.cuota], ['Desembolsado', (c) => c.desembolsado], ['Fecha desembolso', (c) => c.fechaDesembolso],
+  ['Recaudado', (c) => c.recaudado], ['Saldo por pagar', (c) => c.saldoPendiente], ['Pendiente pagar capital', (c) => c.pendienteCapital],
+  ['Pendiente pagar interés', (c) => c.pendienteInteres], ['Saldo vencido', (c) => c.saldoVencido], ['Cuotas pagadas', (c) => c.cuotasPagadas],
+  ['Cuotas totales', (c) => c.cuotasTotal], ['Días de mora', (c) => c.diasMora]
+];
+const TODOS_CAMPOS = COLUMNAS.map(([nombre]) => nombre);
+const CAMPOS_KEY = 'reporte-creditos-campos';
+const camposGuardados = () => {
+  try {
+    const guardados = JSON.parse(localStorage.getItem(CAMPOS_KEY) ?? 'null') as string[] | null;
+    const validos = guardados?.filter((nombre) => TODOS_CAMPOS.includes(nombre));
+    return validos?.length ? validos : TODOS_CAMPOS;
+  } catch { return TODOS_CAMPOS; }
+};
+
 const money = (value: number | null) => (value == null ? '—' : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value));
 const date = (value: string | null) => (value ? new Date(`${value}T00:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+const MONEDA = new Set(['Monto solicitado', 'Monto aprobado', 'Valor crédito', 'Cuota', 'Desembolsado', 'Recaudado', 'Saldo por pagar',
+  'Pendiente pagar capital', 'Pendiente pagar interés', 'Saldo vencido']);
+const FECHA = new Set(['Fecha radicación', 'Fecha desembolso']);
+const celda = (nombre: string, valor: unknown, c: ReporteCreditoFila) => {
+  if (nombre === 'Estado') return <span className={`requests-state ${c.estadoGrupo.toLowerCase()}`}><i />{c.estadoTexto}</span>;
+  if (nombre === 'Días de mora') return c.diasMora > 0 ? <span className="requests-state rechazada"><i />{c.diasMora} días</span> : '—';
+  if (MONEDA.has(nombre)) return money(valor as number | null);
+  if (FECHA.has(nombre)) return date(valor as string | null);
+  if (nombre === 'Consecutivo' || nombre === 'Cliente') return <strong>{String(valor)}</strong>;
+  return valor == null || valor === '' ? '—' : String(valor);
+};
 const opciones = (todos: string, items: { id: number; nombre: string }[]): DropdownOption[] =>
   [{ value: '', label: todos }, ...items.map((item) => ({ value: String(item.id), label: item.nombre }))];
 
@@ -39,6 +70,9 @@ export function ReporteCreditosView({ token, notify }: Props) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const ultimaConsulta = useRef(0);
+  const [campos, setCampos] = useState<string[]>(camposGuardados);
+
+  useEffect(() => { localStorage.setItem(CAMPOS_KEY, JSON.stringify(campos)); }, [campos]);
 
   useEffect(() => {
     Promise.all([api.listCreditosCatalogs(token), api.listLineasNegocio(token).catch(() => [])])
@@ -81,14 +115,11 @@ export function ReporteCreditosView({ token, notify }: Props) {
   const currentPage = Math.min(page, pages);
   const rows = creditos.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  const columnas = COLUMNAS.filter(([nombre]) => campos.includes(nombre));
+
   const exportar = () => {
     const cell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""').replace(/^[=+@-]/, "'$&")}"`;
-    const lines = [['Consecutivo', 'Estado', 'Fecha radicación', 'Identificación', 'Cliente', 'Correo', 'Teléfono', 'Pagaduría', 'Línea de crédito', 'Tipo de crédito', 'Línea de negocio',
-      'Libranzera', 'Comercial', 'Monto solicitado', 'Monto aprobado', 'Valor crédito', 'Plazo', 'Tasa mensual %', 'Tipo tasa', 'Cuota', 'Desembolsado', 'Fecha desembolso',
-      'Recaudado', 'Saldo por pagar', 'Saldo vencido', 'Cuotas pagadas', 'Cuotas totales', 'Días de mora'],
-    ...creditos.map((c) => [c.consecutivo, c.estadoTexto, c.fechaRadicacion, c.identificacion, c.cliente, c.correo, c.telefono, c.pagaduria, c.lineaCredito, c.tipoCredito, c.lineaNegocio,
-      c.libranzera, c.comercial, c.montoSolicitado, c.montoAprobado, c.valorCredito, c.plazo, c.tasa, c.tipoTasa, c.cuota, c.desembolsado, c.fechaDesembolso,
-      c.recaudado, c.saldoPendiente, c.saldoVencido, c.cuotasPagadas, c.cuotasTotal, c.diasMora])];
+    const lines = [columnas.map(([nombre]) => nombre), ...creditos.map((c) => columnas.map(([, valor]) => valor(c)))];
     const url = URL.createObjectURL(new Blob(['﻿' + lines.map((line) => line.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a'); link.href = url; link.download = `reporte-creditos-${new Date().toISOString().slice(0, 10)}.csv`; link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -107,7 +138,6 @@ export function ReporteCreditosView({ token, notify }: Props) {
     <div className="credit-requests-view">
       <header className="requests-heading">
         <div><h1>Reporte de créditos</h1><p>Consulta los créditos por estado, pagaduría y línea, con sus montos, desembolsos, recaudo y mora.</p></div>
-        <div className="requests-actions"><button className="requests-button secondary" type="button" onClick={exportar} disabled={!creditos.length}><Download size={16} />Exportar CSV</button></div>
       </header>
       <div className="requests-metrics">
         {metrics.map(({ label, value, note, icon: Icon, tone }) => <article className="requests-metric" key={label}><span className={`requests-metric-icon ${tone}`}><Icon size={22} /></span><div><span>{label}</span><strong title={String(value)}>{value}</strong><small>{note}</small></div></article>)}
@@ -133,23 +163,28 @@ export function ReporteCreditosView({ token, notify }: Props) {
         </section>
       )}
       <section className="requests-list" aria-busy={loading}>
-        <div className="requests-list-heading"><div><h2>Detalle de créditos <span>({creditos.length})</span></h2><p>{loading ? 'Actualizando…' : 'Un registro por crédito. Exporta a CSV para ver todas las columnas.'}</p></div></div>
-        <div className="requests-table-scroll"><table><thead><tr><th>#</th><th>Cliente</th><th>Estado</th><th>Pagaduría</th><th>Línea de crédito</th><th>Solicitado</th><th>Aprobado</th><th>Desembolsado</th><th>Plazo / cuota</th><th>Saldo por pagar</th><th>Mora</th><th>Radicado</th></tr></thead><tbody>
-          {rows.map((c) => <tr key={c.id}>
-            <td><strong>#{c.consecutivo}</strong></td>
-            <td><strong>{c.cliente}</strong><small>{c.identificacion}</small></td>
-            <td><span className={`requests-state ${c.estadoGrupo.toLowerCase()}`}><i />{c.estadoTexto}</span></td>
-            <td><Building2 size={13} aria-hidden="true" /> {c.pagaduria ?? 'Sin pagaduría'}</td>
-            <td><Package size={13} aria-hidden="true" /> {c.lineaCredito}{c.lineaNegocio && <small>{c.lineaNegocio}</small>}</td>
-            <td className="requests-amount">{money(c.montoSolicitado)}</td>
-            <td className="requests-amount">{money(c.montoAprobado)}</td>
-            <td className="requests-amount">{c.desembolsado ? money(c.desembolsado) : '—'}{c.fechaDesembolso && <small>{date(c.fechaDesembolso)}</small>}</td>
-            <td>{c.plazo} meses<small>{money(c.cuota)}</small></td>
-            <td className="requests-amount">{c.cuotasTotal ? money(c.saldoPendiente) : '—'}{c.cuotasTotal > 0 && <small>{c.cuotasPagadas}/{c.cuotasTotal} cuotas</small>}</td>
-            <td>{c.diasMora > 0 ? <span className="requests-state rechazada"><i />{c.diasMora} días</span> : '—'}</td>
-            <td>{date(c.fechaRadicacion)}</td>
+        <div className="requests-list-heading"><div><h2>Detalle de créditos <span>({creditos.length})</span></h2><p>{loading ? 'Actualizando…' : 'Un registro por crédito. La tabla y el CSV muestran los campos elegidos en «Campos».'}</p></div>
+        <div className="requests-actions">
+          <details className="reporte-campos">
+            <summary className="requests-button secondary"><Columns3 size={16} />Campos ({campos.length}/{TODOS_CAMPOS.length})</summary>
+            <fieldset>
+              <legend>Campos a mostrar y exportar</legend>
+              <div className="reporte-campos-acciones">
+                <button type="button" onClick={() => setCampos(TODOS_CAMPOS)}>Todos</button>
+                <button type="button" onClick={() => setCampos([])}>Ninguno</button>
+              </div>
+              {TODOS_CAMPOS.map((nombre) => <label key={nombre}><input type="checkbox" checked={campos.includes(nombre)}
+                onChange={() => setCampos((actual) => actual.includes(nombre) ? actual.filter((x) => x !== nombre) : TODOS_CAMPOS.filter((x) => x === nombre || actual.includes(x)))} />{nombre}</label>)}
+            </fieldset>
+          </details>
+          <button className="requests-button secondary" type="button" onClick={exportar} disabled={!creditos.length || !campos.length} title={campos.length ? undefined : 'Elige al menos un campo'}><Download size={16} />Exportar CSV</button>
+        </div></div>
+        <div className="requests-table-scroll"><table><thead><tr>{columnas.map(([nombre]) => <th key={nombre}>{nombre}</th>)}</tr></thead><tbody>
+          {columnas.length > 0 && rows.map((c) => <tr key={c.id}>
+            {columnas.map(([nombre, valor]) => <td key={nombre} className={MONEDA.has(nombre) ? 'requests-amount' : undefined}>{celda(nombre, valor(c), c)}</td>)}
           </tr>)}
-          {!rows.length && <tr><td colSpan={12} className="requests-empty"><FileText size={30} /><strong>{loading ? 'Cargando reporte…' : 'No hay créditos con estos filtros'}</strong>{!loading && <button className="requests-button secondary" type="button" onClick={limpiar}>Limpiar filtros</button>}</td></tr>}
+          {!columnas.length && <tr><td className="requests-empty"><Columns3 size={30} /><strong>Elige al menos un campo en «Campos»</strong></td></tr>}
+          {columnas.length > 0 && !rows.length && <tr><td colSpan={columnas.length} className="requests-empty"><FileText size={30} /><strong>{loading ? 'Cargando reporte…' : 'No hay créditos con estos filtros'}</strong>{!loading && <button className="requests-button secondary" type="button" onClick={limpiar}>Limpiar filtros</button>}</td></tr>}
         </tbody></table></div>
         <footer className="requests-pagination"><span>Mostrando {creditos.length ? (currentPage - 1) * pageSize + 1 : 0} a {Math.min(currentPage * pageSize, creditos.length)} de {creditos.length} créditos</span><div><label>Filas por página <select aria-label="Filas por página" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}><option>20</option><option>50</option><option>100</option></select></label><button type="button" aria-label="Página anterior" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button><span className="requests-page">{currentPage} / {pages}</span><button type="button" aria-label="Página siguiente" disabled={currentPage === pages} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button></div></footer>
       </section>

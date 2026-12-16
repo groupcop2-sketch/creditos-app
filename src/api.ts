@@ -1036,6 +1036,7 @@ export type ReporteCreditoFila = {
   montoSolicitado: number; plazo: number; tasa: number | null; tipoTasa: string | null; cuota: number | null;
   montoAprobado: number | null; valorCredito: number | null; desembolsado: number; fechaDesembolso: string | null;
   recaudado: number; saldoPendiente: number; saldoVencido: number; cuotasTotal: number; cuotasPagadas: number; diasMora: number;
+  pendienteCapital: number | null; pendienteInteres: number | null;
 };
 
 export type ReporteCreditosGrupo = { nombre: string; cantidad: number; montoSolicitado: number; desembolsado: number; saldoPendiente: number };
