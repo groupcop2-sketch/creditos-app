@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ClipboardList, Package, SlidersHorizontal, ListTree, Handshake, Files, GitBranch, Settings2, FileText, Percent, Clock, Landmark, ChevronRight, Calculator, ShieldCheck, Receipt, Database } from 'lucide-react';
+import { ClipboardList, Package, SlidersHorizontal, ListTree, Handshake, Files, GitBranch, Settings2, FileText, Percent, Clock, Landmark, ChevronRight, Calculator, ShieldCheck, Receipt, Database, BarChart3 } from 'lucide-react';
 import type { CatalogModule, SecurityUser } from '../../api';
 import { BrandMark, SOFTWARE, type Branding } from '../../branding';
 
@@ -16,6 +16,7 @@ export type ViewKey =
   | 'financieras'
   | 'docusign'
   | 'recaudo'
+  | 'reportes'
   | 'utilitarios'
   | 'superadmin'
   | `modulo:${number}`;
@@ -61,6 +62,7 @@ interface AppSidebarProps {
   isSuperAdmin: boolean;
   canRecaudo: boolean;
   canUtilitarios: boolean;
+  canReportes: boolean;
 }
 
 export const AppSidebar: React.FC<AppSidebarProps> = ({
@@ -81,7 +83,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   branding,
   isSuperAdmin,
   canRecaudo,
-  canUtilitarios
+  canUtilitarios,
+  canReportes
 }) => {
   const isSecondaryFinancialActive = ['plazos', 'bancos', 'docusign'].includes(view);
   const [showMoreFinancial, setShowMoreFinancial] = useState(isSecondaryFinancialActive);
@@ -226,6 +229,18 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           >
             <span className="menu-icon-box"><Receipt size={18} aria-hidden="true" /></span>
             <span className="menu-text">Pagos y facturación</span>
+          </button>
+        )}
+
+        {canReportes && (
+          <button
+            type="button"
+            className={`module-link ${view === 'reportes' ? 'active' : ''}`}
+            onClick={() => onNavigateView('reportes')}
+            id="nav-reportes"
+          >
+            <span className="menu-icon-box"><BarChart3 size={18} aria-hidden="true" /></span>
+            <span className="menu-text">Reporte de créditos</span>
           </button>
         )}
 

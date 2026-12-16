@@ -1028,6 +1028,28 @@ export type CreditoRow = {
   etapas: number;
 };
 
+export type ReporteCreditoFila = {
+  id: number; consecutivo: string; estado: string; estadoTexto: string; estadoGrupo: string; fechaRadicacion: string;
+  identificacion: string; cliente: string; correo: string | null; telefono: string | null;
+  idEmpresa: number | null; pagaduria: string | null; idProducto: number; lineaCredito: string; tipoCredito: string;
+  lineaNegocio: string | null; libranzera: string | null; comercial: string | null;
+  montoSolicitado: number; plazo: number; tasa: number | null; tipoTasa: string | null; cuota: number | null;
+  montoAprobado: number | null; valorCredito: number | null; desembolsado: number; fechaDesembolso: string | null;
+  recaudado: number; saldoPendiente: number; saldoVencido: number; cuotasTotal: number; cuotasPagadas: number; diasMora: number;
+};
+
+export type ReporteCreditosGrupo = { nombre: string; cantidad: number; montoSolicitado: number; desembolsado: number; saldoPendiente: number };
+
+export type ReporteCreditos = {
+  resumen: {
+    cantidad: number; montoSolicitado: number; desembolsado: number; recaudado: number; saldoPendiente: number; saldoVencido: number; enMora: number;
+    porEstado: ReporteCreditosGrupo[]; porPagaduria: ReporteCreditosGrupo[]; porLineaCredito: ReporteCreditosGrupo[]; porLineaNegocio: ReporteCreditosGrupo[];
+  };
+  creditos: ReporteCreditoFila[];
+};
+
+export type ReporteCreditosFiltros = { fechaInicio?: string; fechaFin?: string; estado?: string; idEmpresa?: string; idProducto?: string; idLineaNegocio?: string; clientes?: string; q?: string };
+
 export type CreditosCatalogs = {
   productos: AddressCatalogItem[];
   libranzeras: AddressCatalogItem[];
@@ -1762,6 +1784,10 @@ export const api = {
   deleteProductoEtapa: (token: string, productoId: number, etapaId: number) =>
     request<ProductoEtapaRow[]>(`/api/v1/productos-creditos/${productoId}/etapas/${etapaId}`, { method: 'DELETE' }, token),
   listCreditosCatalogs: (token: string) => request<CreditosCatalogs>('/api/v1/creditos/catalogos', {}, token),
+  getReporteCreditos: (token: string, filtros: ReporteCreditosFiltros) => {
+    const query = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v) as [string, string][]);
+    return request<ReporteCreditos>(`/api/v1/creditos/reporte${query.size ? `?${query}` : ''}`, {}, token);
+  },
   listCreditos: (token: string) => request<CreditoRow[]>('/api/v1/creditos', {}, token),
   simularCredito: (token: string, body: unknown) => request<SimulacionCredito>('/api/v1/creditos/simular', { method: 'POST', body: JSON.stringify(body) }, token),
   listLineasSimulacion: (token: string, idEmpresa?: number) =>

@@ -9316,3 +9316,14 @@ fieldset:disabled .estudio-money {
 .traslado-tabla th, .traslado-tabla td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); text-align: left; }
 .traslado-tabla th { color: var(--text-muted); font-weight: 600; }
 @media (max-width: 760px) { .traslado-form { grid-template-columns: 1fr; } }
+
+/* Reporte de créditos: desglose por estado, pagaduría y línea */
+.reporte-desgloses { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 14px; }
+.reporte-desglose { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 16px; max-height: 300px; overflow: auto; }
+.reporte-desglose h3 { margin: 0 0 8px; font-size: 14px; }
+.reporte-desglose table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.reporte-desglose th { text-align: left; font-weight: 600; color: var(--text-muted, #64748b); padding: 4px 6px; border-bottom: 1px solid var(--border-subtle); }
+.reporte-desglose td { padding: 5px 6px; border-bottom: 1px solid var(--border-subtle); }
+.reporte-desglose td:not(:first-child), .reporte-desglose th:not(:first-child) { text-align: right; white-space: nowrap; }
+/* Casilla del modo selección múltiple de SearchableDropdown */
+.dropdown-option input[type="checkbox"] { flex: 0 0 auto; width: 14px; height: 14px; min-height: 0; margin: 0; padding: 0; box-shadow: none; accent-color: var(--primary, #164d83); pointer-events: none; }

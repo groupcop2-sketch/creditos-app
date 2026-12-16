@@ -3,6 +3,7 @@ import { RolePermissionsEditor } from './components/RolePermissionsEditor';
 import { PermissionsCatalog } from './components/PermissionsCatalog';
 import { SuperAdminView } from './components/SuperAdminView';
 import { RecaudoView } from './components/recaudo/RecaudoView';
+import { ReporteCreditosView } from './components/reportes/ReporteCreditosView';
 import { UtilitariosView } from './components/utilitarios/UtilitariosView';
 import { BrandMark, shade, SOFTWARE, useBranding } from './branding';
 const API_URL = import.meta.env.VITE_API_URL || "";
@@ -95,7 +96,7 @@ import {
 } from './api';
 import { LineasUsuarioPanel } from './components/LineasUsuarioPanel';
 
-type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'utilitarios' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
+type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'reportes' | 'utilitarios' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
 type ConfigTab = 'roles' | 'permisos' | 'modulos' | 'salarios' | 'fianzas' | 'apariencia';
 type EmpresaTab = 'registro' | 'directorio' | 'empleados';
 type SociosTab = 'registro' | 'directorio' | 'inversiones';
@@ -5806,6 +5807,7 @@ function App() {
         isSuperAdmin={Boolean(session?.user.permissions.includes('superadmin:config'))}
         canRecaudo={Boolean(session?.user.permissions.includes('recaudo:read'))}
         canUtilitarios={Boolean(session?.user.permissions.includes('utilitarios:read'))}
+        canReportes={Boolean(session?.user.permissions.includes('creditos:read'))}
       />
 
       <main className="workspace">
@@ -9002,6 +9004,12 @@ function App() {
         {view === 'recaudo' && session?.user.permissions.includes('recaudo:read') && (
           <section className="surface" style={{ padding: '24px' }}>
             <RecaudoView token={session.token} notify={notify} permisos={session.user.permissions} />
+          </section>
+        )}
+
+        {view === 'reportes' && session?.user.permissions.includes('creditos:read') && (
+          <section className="surface" style={{ padding: '24px' }}>
+            <ReporteCreditosView token={session.token} notify={notify} />
           </section>
         )}
 
