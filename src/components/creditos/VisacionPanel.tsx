@@ -143,7 +143,7 @@ export const VisacionPanel: React.FC<Props> = ({ token, creditoId, readOnly = fa
         <>
           <div className="visacion-grid">
             <label className="estudio-field"><span>Para (correo de la empresa)</span><input className="visacion-input" type="email" value={para} onChange={(e) => setPara(e.target.value)} /></label>
-            <label className="estudio-field"><span>Copia (opcional)</span><input className="visacion-input" type="email" value={copia} onChange={(e) => setCopia(e.target.value)} /></label>
+            <label className="estudio-field"><span>Copia (opcional)</span><input className="visacion-input" type="text" placeholder="correo1@empresa.com, correo2@empresa.com" value={copia} onChange={(e) => setCopia(e.target.value)} /></label>
             <label className="estudio-field"><span>Ciudad de la carta</span><input className="visacion-input" value={extras.ciudad} onChange={set('ciudad')} /></label>
             <label className="estudio-field"><span>Dirigida a (entidad financiera)</span><input className="visacion-input" value={extras.entidadFinanciera} onChange={set('entidadFinanciera')} /></label>
             <label className="estudio-field"><span>Recursos a favor de (entidad operadora)</span><input className="visacion-input" value={extras.entidadOperadora} onChange={set('entidadOperadora')} /></label>
