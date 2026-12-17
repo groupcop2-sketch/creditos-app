@@ -44,7 +44,7 @@ export interface CreditDetailViewProps {
   onSelectEtapa: (id: number) => void;
   observacionEtapa: string;
   onChangeObservacionEtapa: (value: string) => void;
-  onUpdateEtapa: (estado: 'APROBADA' | 'DEVUELTA' | 'RECHAZADA') => Promise<void>;
+  onUpdateEtapa: (estado: 'APROBADA' | 'DEVUELTA' | 'RECHAZADA' | 'EN_PROCESO') => Promise<void>;
   onUploadDocumento: (idDocumento: number, file?: File) => Promise<void>;
   onOpenDocumento: (idDocumento: number) => Promise<void>;
   onUpdateDocumentoEstado: (idDocumento: number, estado: 'APROBADO' | 'RECHAZADO') => Promise<void>;
@@ -201,6 +201,10 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
   const estudioReadOnly = desembolsado || sinPermisoEtapa;
   const needsSigningDocs = !isClientDocsStage && (stageKey.includes('document') || stageKey.includes('soporte') || stageKey.includes('firma') || isApprovalStage);
   const [soportesPendientes, setSoportesPendientes] = useState(0);
+  const [soportesCargados, setSoportesCargados] = useState<number | null>(null);
+  useEffect(() => setSoportesCargados(null), [credito.id]);
+  // Migrated credits: an approved document validation with no client files can be validated again (backend: assertPuedeReabrirValidacion).
+  const puedeReabrirValidacion = isClientDocsStage && activeEtapa?.estadoEtapa === 'APROBADA' && soportesCargados === 0 && !desembolsado && !sinPermisoEtapa;
   const [estudiosCount, setEstudiosCount] = useState(0);
   // Payroll loans: documents go to the client for signature only after the employer approved (Visación).
   const [firmaHabilitada, setFirmaHabilitada] = useState(true);
@@ -476,7 +480,20 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
           {activeTab === 'documentos' && (
             <>
               {isClientDocsStage && (
-                <SoportesClientePanel token={token} creditoId={credito.id} readOnly={readOnly} formatMoney={formatMoney} onPendientesChange={(pendientes) => setSoportesPendientes(pendientes)} />
+                <>
+                  {puedeReabrirValidacion && (
+                    <div className="rec-callout warn" role="status" style={{ margin: '0 1.5rem 1rem' }}>
+                      <span>Esta etapa se aprobó sin documentos del cliente (crédito migrado). Puedes abrirla otra vez para cargarlos y validarlos.</span>
+                      <div>
+                        <button type="button" className="stage-btn-primary" disabled={loading} onClick={() => void onUpdateEtapa('EN_PROCESO')}>
+                          Validar nuevamente
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <SoportesClientePanel token={token} creditoId={credito.id} readOnly={readOnly} formatMoney={formatMoney}
+                    onPendientesChange={(pendientes, _total, cargados) => { setSoportesPendientes(pendientes); setSoportesCargados(cargados); }} />
+                </>
               )}
               {isStudyStage && (
                 <>

@@ -4666,7 +4666,7 @@ function App() {
     }
   };
 
-  const handleUpdateCreditoEtapa = async (estado: 'APROBADA' | 'DEVUELTA' | 'RECHAZADA') => {
+  const handleUpdateCreditoEtapa = async (estado: 'APROBADA' | 'DEVUELTA' | 'RECHAZADA' | 'EN_PROCESO') => {
     if (!session || !selectedCreditoEtapa || !selectedCreditoId) return;
     setLoading(true);
     setMessage('');
@@ -4687,7 +4687,7 @@ function App() {
       const refreshed = await api.listCreditos(session.token);
       setCreditos(refreshed);
       setSelectedCreditoId(selectedCreditoId);
-      notify(estado === 'APROBADA' ? 'Etapa aprobada' : 'Etapa actualizada', 'success');
+      notify(estado === 'APROBADA' ? 'Etapa aprobada' : estado === 'EN_PROCESO' ? 'Etapa abierta para validar nuevamente' : 'Etapa actualizada', 'success');
     } catch (error) {
       notify(error instanceof Error ? error.message : 'No se pudo actualizar la etapa', 'error');
     } finally {

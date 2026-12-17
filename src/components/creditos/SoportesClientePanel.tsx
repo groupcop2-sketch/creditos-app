@@ -8,7 +8,7 @@ type Props = {
   creditoId: number;
   readOnly?: boolean;
   formatMoney: (val?: number | null) => string;
-  onPendientesChange: (pendientes: number, total: number) => void;
+  onPendientesChange: (pendientes: number, total: number, cargados: number) => void;
 };
 
 const TIPO_LABEL: Record<SoporteClienteRow['tipo'], string> = {
@@ -30,7 +30,7 @@ export const SoportesClientePanel: React.FC<Props> = ({ token, creditoId, readOn
   const apply = (next: SoportesClienteResponse) => {
     setData(next);
     const requeridos = next.soportes.length + next.faltantes.length;
-    onPendientesChange(next.soportes.filter((item) => item.estado !== 'APROBADO').length + next.faltantes.length, requeridos);
+    onPendientesChange(next.soportes.filter((item) => item.estado !== 'APROBADO').length + next.faltantes.length, requeridos, next.soportes.length);
   };
 
   useEffect(() => {
