@@ -196,6 +196,9 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
   // A closed stage (approved or rejected), or one the user's role cannot work, is shown read-only.
   const etapaCerrada = activeEtapa?.estadoEtapa === 'APROBADA' || activeEtapa?.estadoEtapa === 'RECHAZADA';
   const readOnly = etapaCerrada || sinPermisoEtapa;
+  // The credit study stays open at any stage until the money leaves (same rule as estudio-credito.ts in the backend).
+  const desembolsado = ['DESEMBOLSADO', 'PAGADO'].includes(credito.estadoSolicitud ?? '') || Boolean(expediente?.desembolsos.some((d) => d.estadoDesembolso !== 'ANULADO'));
+  const estudioReadOnly = desembolsado || sinPermisoEtapa;
   const needsSigningDocs = !isClientDocsStage && (stageKey.includes('document') || stageKey.includes('soporte') || stageKey.includes('firma') || isApprovalStage);
   const [soportesPendientes, setSoportesPendientes] = useState(0);
   const [estudiosCount, setEstudiosCount] = useState(0);
@@ -477,7 +480,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
               )}
               {isStudyStage && (
                 <>
-                  <EstudioCreditoPanel token={token} credito={credito} readOnly={readOnly} formatMoney={formatMoney} formatDateTime={formatDateTime} onEstudiosChange={setEstudiosCount} />
+                  <EstudioCreditoPanel token={token} credito={credito} readOnly={estudioReadOnly} formatMoney={formatMoney} formatDateTime={formatDateTime} onEstudiosChange={setEstudiosCount} />
                   <AjusteCondicionesPanel token={token} creditoId={credito.id} readOnly={readOnly} refreshKey={estudiosCount} formatMoney={formatMoney} formatDateTime={formatDateTime} />
                 </>
               )}
