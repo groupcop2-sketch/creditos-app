@@ -26,7 +26,7 @@ const formatMoney = (value?: number | null) => {
 
 const formatPercent = (value?: number | null) => {
   if (value == null || Number.isNaN(Number(value))) return '—';
-  return `${Number(value).toLocaleString('es-CO', { maximumFractionDigits: 4 })}%`;
+  return `${Number(value).toLocaleString('es-CO', { maximumFractionDigits: 5 })}%`;
 };
 
 export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ token }) => {

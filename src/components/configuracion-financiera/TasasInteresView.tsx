@@ -238,7 +238,8 @@ export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
           <p className="endpoint-desc">
             Consulta oficial del dataset de la Superintendencia Financiera de Colombia (SFC) para la Tasa de Interés
             Bancario Corriente (TIBC, dataset <code>pare-7x5i</code>). Al sincronizar se guarda el interés bancario corriente de
-            la modalidad consumo y ordinario y, a partir de él, la tasa de usura (1.5 veces el IBC).
+            la modalidad consumo y ordinario y, a partir de él, la tasa de usura (1.5 veces el IBC). La tasa mensual de usura del mes (base 360) queda como <strong>interés corriente</strong> de
+            los productos; esto también se hace solo el primer día de cada mes.
           </p>
 
           <div className="endpoint-input-group">

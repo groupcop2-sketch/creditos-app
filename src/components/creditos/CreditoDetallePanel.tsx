@@ -111,7 +111,7 @@ export const CreditoDetallePanel: React.FC<Props> = ({ token, expediente, format
             titulo="Cuota"
             filas={[
               ['Plazo', meses(plazo)],
-              ['Interés corriente mensual', `${(liq?.tasaMensual ?? credito.tasa ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 4 })}%`],
+              ['Interés corriente mensual', `${(liq?.tasaMensual ?? credito.tasa ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 5 })}%`],
               ['Primera cuota', fecha(cuotas[0]?.fechaVencimiento)],
               ['Próximo pago', fecha(pendientes[0]?.fechaVencimiento)],
               ['Cuotas pagadas', `${cuotas.length - pendientes.length} de ${plazo}`],
@@ -297,7 +297,7 @@ const Egreso: React.FC<{ expediente: CreditoExpediente; m: MovimientoCredito; fo
         ['Pagaduría', credito.empresa],
         ['Comercial', credito.comercial],
         ['Línea', credito.producto],
-        ['Tasa mensual', `${(liq?.tasaMensual ?? credito.tasa ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 4 })}%`],
+        ['Tasa mensual', `${(liq?.tasaMensual ?? credito.tasa ?? 0).toLocaleString('es-CO', { maximumFractionDigits: 5 })}%`],
         ['Plazo', meses(liq?.plazo ?? credito.plazo)],
         ['Valor cuota', formatMoney(liq?.cuota ?? credito.cuotaEstimada)],
         ['Girado al cliente', formatMoney(d.valorDesembolso)]
