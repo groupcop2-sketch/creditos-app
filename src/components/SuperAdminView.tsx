@@ -87,7 +87,7 @@ export const SuperAdminView: React.FC<Props> = ({ token, notify }) => {
   };
 
   const lic = config.licencia;
-  const logo = logoSrc({ ...config, bannerUrl: null, licenciaVigente: true });
+  const logo = logoSrc({ ...config, bannerUrl: null, bannerInternoUrl: null, licenciaVigente: true });
   const licTone = !lic.vigente ? 'bad' : lic.diasRestantes !== null && lic.diasRestantes <= 30 ? 'warn' : 'ok';
 
   return (

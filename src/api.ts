@@ -1679,7 +1679,7 @@ export const api = {
   me: (token: string) => request<SecurityUser>('/api/v1/security/auth/me', {}, token),
   listUsers: (token: string) => request<UserRow[]>('/api/v1/security/usuarios', {}, token),
   listRoles: (token: string) => request<RoleRow[]>('/api/v1/security/roles', {}, token),
-  saveMarca: (token: string, body: { nombreComercial: string; colorPrimario: string; colorAcento: string; logo?: { mimeType: string; base64: string } | null; banner?: { mimeType: string; base64: string } | null }) =>
+  saveMarca: (token: string, body: { nombreComercial: string; colorPrimario: string; colorAcento: string; logo?: { mimeType: string; base64: string } | null; banner?: { mimeType: string; base64: string } | null; bannerInterno?: { mimeType: string; base64: string } | null }) =>
     request<Branding>('/api/v1/plataforma/marca', { method: 'PUT', body: JSON.stringify(body) }, token),
   getPlataformaConfig: (token: string) => request<ConfigPlataforma>('/api/v1/plataforma/config', {}, token),
   savePlataformaConfig: (token: string, body: ConfigPlataformaInput) =>

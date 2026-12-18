@@ -5,7 +5,10 @@ export type Branding = {
   colorPrimario: string;
   colorAcento: string;
   logoUrl: string | null;
+  /** Login screens */
   bannerUrl: string | null;
+  /** Header inside the app; without it the login banner is used */
+  bannerInternoUrl: string | null;
   urlPortal: string | null;
   correoSoporte: string | null;
   licenciaVigente: boolean;
@@ -13,7 +16,7 @@ export type Branding = {
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 /** The software's own name and icon: fixed. Each client company configures its name, logo and colors on top. */
-export const SOFTWARE = { nombre: 'NOMIA', lema: 'Gestión integral de créditos', icono: '/nomia/nomia-app-icon.svg' } as const;
+export const SOFTWARE = { nombre: 'NOMIA', lema: 'Gestión integral de créditos', icono: '/nomia/nomia-app-icon.svg', logo: '/nomia/nomia-horizontal-color.svg', logoFondoOscuro: '/nomia/nomia-horizontal-fondo-oscuro.svg' } as const;
 
 export const DEFAULT_BRANDING: Branding = {
   nombreComercial: SOFTWARE.nombre,
@@ -21,6 +24,7 @@ export const DEFAULT_BRANDING: Branding = {
   colorAcento: '#0FB37E',
   logoUrl: null,
   bannerUrl: null,
+  bannerInternoUrl: null,
   urlPortal: null,
   correoSoporte: null,
   licenciaVigente: true
@@ -58,6 +62,8 @@ export function useBranding() {
 export const logoSrc = (b: Branding) => (b.logoUrl ? `${API_URL}${b.logoUrl}` : null);
 
 export const bannerSrc = (b: Branding) => (b.bannerUrl ? `${API_URL}${b.bannerUrl}` : null);
+
+export const bannerInternoSrc = (b: Branding) => (b.bannerInternoUrl ? `${API_URL}${b.bannerInternoUrl}` : bannerSrc(b));
 
 /** Brand background for white text: the banner under a veil of the main color, or the color alone. */
 export function brandBackdrop(b: Branding, banner = bannerSrc(b)): React.CSSProperties {

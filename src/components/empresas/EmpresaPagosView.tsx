@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Download, FileUp, LogOut, Send } from 'lucide-react';
 import { request, type SecurityUser } from '../../api';
-import { brandBackdrop, BrandMark, shade, useBranding } from '../../branding';
+import { bannerInternoSrc, brandBackdrop, BrandMark, shade, useBranding } from '../../branding';
 import { FeedbackAlert, type FeedbackTone } from '../../FeedbackAlert';
 import { fecha, leerArchivo, money, nombrePeriodo, parseMoney, type Conciliacion, type ReporteEmpresa } from '../recaudo/recaudo.api';
 import { descargar, errorMsg, periodos, Pill, REPORTE } from '../recaudo/recaudo.shared';
@@ -107,7 +107,7 @@ export const EmpresaPagosView: React.FC<{ token: string; user: SecurityUser }> =
   const reporte = data?.reporte;
   return (
     <div className="empresa-app">
-      <header className="empresa-hero" style={brandBackdrop(branding)}>
+      <header className="empresa-hero" style={brandBackdrop(branding, bannerInternoSrc(branding))}>
         <BrandMark branding={branding} className="" imgClassName="login-logo-img" />
         <div><small>{branding.nombreComercial}</small><h1>{user.empresa?.nombre}</h1><p>Reporte de pagos de empleados</p></div>
         <button type="button" className="empresa-salir" onClick={salir}><LogOut size={15} aria-hidden="true" /> Salir</button>

@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { ImagePlus, Save, Trash2 } from 'lucide-react';
 import { api } from '../../api';
-import { bannerSrc, brandBackdrop, iniciales, logoSrc, refreshBranding, useBranding, type Branding } from '../../branding';
+import { bannerInternoSrc, bannerSrc, brandBackdrop, iniciales, logoSrc, refreshBranding, useBranding, type Branding } from '../../branding';
 import { readDataUrl } from '../SuperAdminView';
 import { errorMsg, type Notify } from '../recaudo/recaudo.shared';
 
 type Imagen = { mimeType: string; base64: string };
+type Campo = 'logo' | 'banner' | 'bannerInterno';
+const NOMBRE: Record<Campo, string> = { logo: 'logo', banner: 'banner de inicio', bannerInterno: 'banner interno' };
 /** undefined = unchanged, null = remove */
-type Cambios = Partial<Pick<Branding, 'nombreComercial' | 'colorPrimario' | 'colorAcento'>> & { logo?: Imagen | null; banner?: Imagen | null };
+type Cambios = Partial<Pick<Branding, 'nombreComercial' | 'colorPrimario' | 'colorAcento'>> & Partial<Record<Campo, Imagen | null>>;
 
-/** Logo, banner, name and colors of the financiera. They show on the login, the dashboard, the client portal and the reports. */
+/** Logo, banners, name and colors of the financiera. They show on the login, the dashboard, the client portal and the reports. */
 export const MarcaPanel: React.FC<{ token: string; notify: Notify }> = ({ token, notify }) => {
   const branding = useBranding();
   const [cambios, setCambios] = useState<Cambios>({});
@@ -19,7 +21,9 @@ export const MarcaPanel: React.FC<{ token: string; notify: Notify }> = ({ token,
   const logo = cambios.logo === undefined ? logoSrc(branding) : cambios.logo?.base64 ?? null;
   const banner = cambios.banner === undefined ? bannerSrc(branding) : cambios.banner?.base64 ?? null;
 
-  const elegir = async (campo: 'logo' | 'banner', mb: number, file: File | undefined) => {
+  const bannerInterno = cambios.bannerInterno === undefined ? branding.bannerInternoUrl && bannerInternoSrc(branding) : cambios.bannerInterno?.base64 ?? null;
+
+  const elegir = async (campo: Campo, mb: number, file: File | undefined) => {
     if (!file) return;
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return notify('La imagen debe ser PNG, JPG o WEBP', 'error');
     if (file.size > mb * 1024 * 1024) return notify(`La imagen debe pesar menos de ${mb} MB`, 'error');
@@ -31,9 +35,12 @@ export const MarcaPanel: React.FC<{ token: string; notify: Notify }> = ({ token,
     event.preventDefault();
     setSaving(true);
     try {
-      await api.saveMarca(token, {
-        nombreComercial: marca.nombreComercial, colorPrimario: marca.colorPrimario, colorAcento: marca.colorAcento, logo: cambios.logo, banner: cambios.banner
-      });
+      const datos = { nombreComercial: marca.nombreComercial, colorPrimario: marca.colorPrimario, colorAcento: marca.colorAcento };
+      await api.saveMarca(token, datos);
+      // One image per request: the three together exceed the 4.5 MB body limit of Vercel.
+      for (const campo of ['logo', 'banner', 'bannerInterno'] as const) {
+        if (cambios[campo] !== undefined) await api.saveMarca(token, { ...datos, [campo]: cambios[campo] });
+      }
       await refreshBranding();
       setCambios({});
       notify('Marca actualizada', 'success');
@@ -44,31 +51,43 @@ export const MarcaPanel: React.FC<{ token: string; notify: Notify }> = ({ token,
     }
   };
 
-  const archivo = (campo: 'logo' | 'banner', mb: number, actual: string | null, ayuda: string) => (
+  const archivo = (campo: Campo, mb: number, actual: string | null, ayuda: string) => (
     <div className={`marca-archivo ${campo}`}>
       <label>
-        {actual ? <img src={actual} alt={`${campo === 'logo' ? 'Logo' : 'Banner'} actual`} /> : <ImagePlus size={26} aria-hidden="true" />}
-        <span>{actual ? 'Cambiar' : 'Subir'} {campo}</span>
+        {actual ? <img src={actual} alt={`Actual: ${NOMBRE[campo]}`} /> : <ImagePlus size={26} aria-hidden="true" />}
+        <span>{actual ? 'Cambiar' : 'Subir'} {NOMBRE[campo]}</span>
         <input type="file" accept="image/png,image/jpeg,image/webp" disabled={saving} onChange={(e) => { void elegir(campo, mb, e.target.files?.[0]); e.target.value = ''; }} />
       </label>
       <small>{ayuda}</small>
-      {actual && <button type="button" className="rec-btn link danger" disabled={saving} onClick={() => setCambios((c) => ({ ...c, [campo]: null }))}><Trash2 size={14} aria-hidden="true" /> Quitar {campo}</button>}
+      {actual && <button type="button" className="rec-btn link danger" disabled={saving} onClick={() => setCambios((c) => ({ ...c, [campo]: null }))}><Trash2 size={14} aria-hidden="true" /> Quitar</button>}
     </div>
   );
 
   return (
     <form className="rec-stack" onSubmit={guardar}>
-      <div className="marca-preview" style={brandBackdrop(marca, banner)} aria-label="Vista previa">
-        {logo ? <img src={logo} alt="" /> : <b aria-hidden="true">{iniciales(marca.nombreComercial)}</b>}
-        <div><strong>{marca.nombreComercial || 'Nombre de la empresa'}</strong><span>Así se ve al ingresar a la aplicación y al portal de clientes</span></div>
-        <i style={{ background: marca.colorAcento }} aria-hidden="true" />
+      <div className="marca-previews">
+        <figure>
+          <div className="marca-preview inicio" style={brandBackdrop(marca, banner)}>
+            {logo ? <img src={logo} alt="" /> : <b aria-hidden="true">{iniciales(marca.nombreComercial)}</b>}
+            <strong>{marca.nombreComercial || 'Nombre de la empresa'}</strong>
+            <i style={{ background: marca.colorAcento }} aria-hidden="true" />
+          </div>
+          <figcaption>Inicio de sesión</figcaption>
+        </figure>
+        <figure>
+          <div className="marca-preview" style={brandBackdrop(marca, bannerInterno ?? banner)}>
+            <div><span>Panel gerencial</span><strong>Resumen financiero y comercial</strong></div>
+          </div>
+          <figcaption>Dentro de la aplicación{!bannerInterno && banner ? ' (usa el banner de inicio hasta que subas uno)' : ''}</figcaption>
+        </figure>
       </div>
       <div className="marca-grid">
         <section className="rec-panel">
           <h2>Imágenes</h2>
           <div className="marca-archivos">
             {archivo('logo', 1, logo, 'PNG, JPG o WEBP, máx. 1 MB. Mejor con fondo transparente.')}
-            {archivo('banner', 2, banner, 'Imagen horizontal, ideal 1600 × 600 px, máx. 2 MB.')}
+            {archivo('banner', 2, banner, 'Pantalla de ingreso. Casi cuadrada, ideal 1200 × 1300 px, máx. 2 MB.')}
+            {archivo('bannerInterno', 2, bannerInterno, 'Encabezado interno. Franja horizontal, ideal 1920 × 240 px, máx. 2 MB.')}
           </div>
         </section>
         <section className="rec-panel">

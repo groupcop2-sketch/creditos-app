@@ -7,7 +7,7 @@ import { ReporteCreditosView } from './components/reportes/ReporteCreditosView';
 import { UtilitariosView } from './components/utilitarios/UtilitariosView';
 import { EmpleadosEmpresaPanel } from './components/empresas/EmpleadosEmpresaPanel';
 import { UsuariosEmpresaPanel } from './components/empresas/UsuariosEmpresaPanel';
-import { brandBackdrop, BrandMark, shade, SOFTWARE, useBranding } from './branding';
+import { bannerInternoSrc, brandBackdrop, BrandMark, shade, SOFTWARE, useBranding } from './branding';
 const API_URL = import.meta.env.VITE_API_URL || "";
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
@@ -5525,7 +5525,7 @@ function App() {
             </ul>
           </div>
           <footer className="login-brand-footer">
-            <span>© {new Date().getFullYear()} {branding.nombreComercial}{branding.nombreComercial === SOFTWARE.nombre ? '' : ` · con ${SOFTWARE.nombre}`}</span>
+            <span>© {new Date().getFullYear()} {branding.nombreComercial}</span>
             <span className={`login-status login-status-${apiStatusTone}`} title={apiStatus}>{apiStatusLabel}</span>
           </footer>
         </aside>
@@ -5578,6 +5578,9 @@ function App() {
             <FeedbackAlert message={message} tone={messageTone} onDismiss={() => setMessage('')} />
             <p className="login-secure"><Lock size={14} aria-hidden="true" /> Conexión cifrada · Acceso solo para personal autorizado</p>
           </form>
+          {branding.nombreComercial !== SOFTWARE.nombre && (
+            <p className="login-software">Con tecnología de <img src={themeMode === 'light' ? SOFTWARE.logo : SOFTWARE.logoFondoOscuro} alt={SOFTWARE.nombre} /></p>
+          )}
         </main>
       </div>
     );
@@ -5692,7 +5695,7 @@ function App() {
 
         {view === 'dashboard' && (
           <section className="dashboard-view executive-dashboard">
-            <div className={branding.bannerUrl ? 'executive-heading con-banner' : 'executive-heading'} style={branding.bannerUrl ? brandBackdrop(branding) : undefined}>
+            <div className={bannerInternoSrc(branding) ? 'executive-heading con-banner' : 'executive-heading'} style={bannerInternoSrc(branding) ? brandBackdrop(branding, bannerInternoSrc(branding)) : undefined}>
               <div>
                 <span className="section-kicker">Panel gerencial</span>
                 <h2>Resumen financiero y comercial</h2>
