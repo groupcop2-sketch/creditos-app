@@ -223,7 +223,14 @@ export const EmpleadosEmpresaPanel: React.FC<Props> = ({ token, notify, empresas
           </div>
           <h3 className="drawer-group">Información laboral</h3>
           <div className="request-drawer-grid">
-            {campo('cargo', 'Cargo')}
+            <label className="request-drawer-field"><span>Cargo</span>
+              <select value={form.cargo} onChange={(e) => setForm((c) => ({ ...c, cargo: e.target.value }))}>
+                <option value="">Sin definir</option>
+                {/* Employees loaded from a CSV may have a job title outside the catalog: keep it. */}
+                {form.cargo && !catalogs.cargos.some((c) => c.nombre === form.cargo) && <option value={form.cargo}>{form.cargo}</option>}
+                {catalogs.cargos.map((c) => <option key={c.id} value={c.nombre}>{c.nombre}</option>)}
+              </select>
+            </label>
             {lista('idTipoContrato', 'Tipo de contrato', catalogs.tiposContrato)}
             {campo('salario', 'Salario', { type: 'number', min: 0, step: 'any' })}
             {campo('fechaIngreso', 'Fecha de ingreso', { type: 'date' })}

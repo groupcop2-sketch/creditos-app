@@ -37,8 +37,16 @@ interface Props {
   puedeMarca: boolean;
 }
 
+type TabFin = 'financieras' | 'integraciones' | 'catalogo' | 'marca';
+const TABS: Array<[TabFin, string, string]> = [
+  ['financieras', 'Financieras', 'Financieras y libranceras'],
+  ['integraciones', 'Integraciones', 'Integraciones por financiera'],
+  ['catalogo', 'Catálogo de servicios', 'Catálogo de servicios API'],
+  ['marca', 'Logo y colores', 'Logo, banner y colores']
+];
+
 export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, puedeMarca }) => {
-  const [activeTab, setActiveTab] = useState<'financieras' | 'integraciones' | 'catalogo' | 'marca'>('financieras');
+  const [activeTab, setActiveTab] = useState<TabFin>('financieras');
   const [loading, setLoading] = useState(false);
 
   // Financieras State
@@ -311,193 +319,24 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
   const selectedFinanciera = financieras.find((f) => f.id_financiera === selectedFinancieraId);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
-      {/* Header Banner */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-          borderRadius: '16px',
-          padding: '24px 28px',
-          color: '#ffffff',
-          boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.2)',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '16px'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div
-            style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: '14px',
-              background: 'linear-gradient(135deg, #2563eb, #3b82f6)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 4px 12px rgba(37, 99, 235, 0.35)'
-            }}
-          >
-            <Building2 size={28} color="#ffffff" />
-          </div>
-          <div>
-            <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 700, letterSpacing: '-0.02em' }}>
-              Financieras & Integraciones
-            </h1>
-            <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#94a3b8' }}>
-              Gestión multi-entidad de libranceras y parametrización de biometría (Jumio, Didit KYC) y firma digital (DocuSign)
-            </p>
-          </div>
+    <div className="rec">
+      <nav className="rec-tabs" aria-label="Secciones de financieras">
+        {TABS.filter(([k]) => k !== 'marca' || puedeMarca).map(([k, label]) => (
+          <button key={k} type="button" className={activeTab === k ? 'active' : ''} aria-current={activeTab === k ? 'page' : undefined} onClick={() => setActiveTab(k)}>{label}</button>
+        ))}
+      </nav>
+      <header className="rec-head">
+        <div>
+          <span className="section-kicker">Financieras e integraciones</span>
+          <h1>{TABS.find(([k]) => k === activeTab)![2]}</h1>
         </div>
-
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button
-            type="button"
-            onClick={handleRefreshAll}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              color: '#ffffff',
-              padding: '8px 14px',
-              borderRadius: '10px',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer'
-            }}
-          >
-            <RefreshCw size={14} /> Refrescar
-          </button>
-          <button
-            type="button"
-            onClick={handleOpenCreateFinanciera}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: '#2563eb',
-              border: 'none',
-              color: '#ffffff',
-              padding: '8px 16px',
-              borderRadius: '10px',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              boxShadow: '0 4px 10px rgba(37, 99, 235, 0.3)'
-            }}
-          >
-            <Plus size={16} /> Nueva Financiera
-          </button>
-        </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '8px',
-          borderBottom: '1px solid #e2e8f0',
-          paddingBottom: '2px'
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setActiveTab('financieras')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '10px 18px',
-            fontSize: '14px',
-            fontWeight: activeTab === 'financieras' ? 600 : 500,
-            color: activeTab === 'financieras' ? '#2563eb' : '#64748b',
-            borderBottom: activeTab === 'financieras' ? '2px solid #2563eb' : '2px solid transparent',
-            background: 'none',
-            borderTop: 'none',
-            borderLeft: 'none',
-            borderRight: 'none',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease'
-          }}
-        >
-          <Building2 size={16} />
-          Financieras / Libranceras ({financieras.length})
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('integraciones')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '10px 18px',
-            fontSize: '14px',
-            fontWeight: activeTab === 'integraciones' ? 600 : 500,
-            color: activeTab === 'integraciones' ? '#2563eb' : '#64748b',
-            borderBottom: activeTab === 'integraciones' ? '2px solid #2563eb' : '2px solid transparent',
-            background: 'none',
-            borderTop: 'none',
-            borderLeft: 'none',
-            borderRight: 'none',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease'
-          }}
-        >
-          <Plug size={16} />
-          Integraciones por Financiera
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('catalogo')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '10px 18px',
-            fontSize: '14px',
-            fontWeight: activeTab === 'catalogo' ? 600 : 500,
-            color: activeTab === 'catalogo' ? '#2563eb' : '#64748b',
-            borderBottom: activeTab === 'catalogo' ? '2px solid #2563eb' : '2px solid transparent',
-            background: 'none',
-            borderTop: 'none',
-            borderLeft: 'none',
-            borderRight: 'none',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease'
-          }}
-        >
-          <Layers size={16} />
-          Catálogo de Servicios API
-        </button>
-        {puedeMarca && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('marca')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '10px 18px',
-              fontSize: '14px',
-              fontWeight: activeTab === 'marca' ? 600 : 500,
-              color: activeTab === 'marca' ? '#2563eb' : '#64748b',
-              background: 'none',
-              border: 'none',
-              borderBottom: activeTab === 'marca' ? '2px solid #2563eb' : '2px solid transparent',
-              cursor: 'pointer'
-            }}
-          >
-            <Palette size={16} />
-            Logo, banner y colores
-          </button>
+        {activeTab !== 'marca' && (
+          <div className="rec-actions">
+            <button type="button" className="rec-btn" onClick={handleRefreshAll}><RefreshCw size={15} aria-hidden="true" /> Refrescar</button>
+            {activeTab === 'financieras' && <button type="button" className="rec-btn primary" onClick={handleOpenCreateFinanciera}><Plus size={15} aria-hidden="true" /> Nueva financiera</button>}
+          </div>
         )}
-      </div>
+      </header>
 
       {activeTab === 'marca' && <MarcaPanel token={token} notify={notify} />}
 
@@ -531,13 +370,13 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   width: '100%',
                   padding: '9px 12px 9px 36px',
                   borderRadius: '10px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--border-color)',
                   fontSize: '13px',
                   outline: 'none'
                 }}
               />
             </div>
-            <div style={{ fontSize: '13px', color: '#64748b' }}>
+            <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
               Mostrando {filteredFinancieras.length} de {financieras.length} entidades
             </div>
           </div>
@@ -545,16 +384,16 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
           {/* Table */}
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-surface)',
               borderRadius: '14px',
-              border: '1px solid #e2e8f0',
+              border: '1px solid var(--border-color)',
               overflow: 'hidden',
               boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
             }}
           >
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569' }}>
+                <tr style={{ background: 'var(--bg-soft)', borderBottom: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}>
                   <th style={{ padding: '12px 16px', fontWeight: 600 }}>Entidad Financiera</th>
                   <th style={{ padding: '12px 16px', fontWeight: 600 }}>NIT / Identificación</th>
                   <th style={{ padding: '12px 16px', fontWeight: 600 }}>Contacto</th>
@@ -581,10 +420,10 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     <tr
                       key={f.id_financiera}
                       style={{
-                        borderBottom: '1px solid #f1f5f9',
+                        borderBottom: '1px solid var(--border-subtle)',
                         transition: 'background 0.15s ease'
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = '#f8fafc')}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-soft)')}
                       onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     >
                       <td style={{ padding: '14px 16px' }}>
@@ -594,8 +433,8 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               width: '36px',
                               height: '36px',
                               borderRadius: '8px',
-                              background: '#eff6ff',
-                              color: '#2563eb',
+                              background: 'var(--bg-soft)',
+                              color: 'var(--text-main)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -606,24 +445,24 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                             {f.v_sigla ? f.v_sigla.slice(0, 3) : f.v_razon_social.slice(0, 2).toUpperCase()}
                           </div>
                           <div>
-                            <div style={{ fontWeight: 600, color: '#0f172a' }}>{f.v_razon_social}</div>
-                            {f.v_sigla && <div style={{ fontSize: '12px', color: '#64748b' }}>{f.v_sigla}</div>}
+                            <div style={{ fontWeight: 600, color: 'var(--text-main)' }}>{f.v_razon_social}</div>
+                            {f.v_sigla && <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{f.v_sigla}</div>}
                           </div>
                         </div>
                       </td>
 
-                      <td style={{ padding: '14px 16px', color: '#334155', fontWeight: 500 }}>
+                      <td style={{ padding: '14px 16px', color: 'var(--text-secondary)', fontWeight: 500 }}>
                         {f.v_nit}
                       </td>
 
                       <td style={{ padding: '14px 16px' }}>
                         {f.v_correo && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#64748b', fontSize: '12px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '12px' }}>
                             <Mail size={12} /> {f.v_correo}
                           </div>
                         )}
                         {f.v_telefono && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#64748b', fontSize: '12px', marginTop: '2px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '12px', marginTop: '2px' }}>
                             <Phone size={12} /> {f.v_telefono}
                           </div>
                         )}
@@ -689,9 +528,9 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '4px',
-                              background: '#eff6ff',
-                              color: '#2563eb',
-                              border: '1px solid #bfdbfe',
+                              background: 'var(--bg-soft)',
+                              color: 'var(--text-main)',
+                              border: '1px solid var(--border-color)',
                               padding: '5px 10px',
                               borderRadius: '8px',
                               fontSize: '12px',
@@ -708,8 +547,8 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
-                              background: '#f1f5f9',
-                              color: '#475569',
+                              background: 'var(--bg-muted)',
+                              color: 'var(--text-secondary)',
                               border: 'none',
                               padding: '5px 8px',
                               borderRadius: '8px',
@@ -737,10 +576,10 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
           {/* Financiera Selector Bar */}
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-surface)',
               padding: '16px 20px',
               borderRadius: '12px',
-              border: '1px solid #e2e8f0',
+              border: '1px solid var(--border-color)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -749,7 +588,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 Financiera seleccionada:
               </label>
               <select
@@ -758,11 +597,11 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                 style={{
                   padding: '8px 14px',
                   borderRadius: '10px',
-                  border: '1px solid #cbd5e1',
-                  background: '#f8fafc',
+                  border: '1px solid var(--border-color)',
+                  background: 'var(--bg-soft)',
                   fontSize: '14px',
                   fontWeight: 600,
-                  color: '#0f172a',
+                  color: 'var(--text-main)',
                   outline: 'none',
                   minWidth: '280px'
                 }}
@@ -776,7 +615,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
             </div>
 
             {selectedFinanciera && (
-              <div style={{ fontSize: '12px', color: '#64748b' }}>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 NIT: <strong>{selectedFinanciera.v_nit}</strong> | Estado:{' '}
                 <strong style={{ color: selectedFinanciera.ind_activo ? '#059669' : '#dc2626' }}>
                   {selectedFinanciera.ind_activo ? 'Activa' : 'Inactiva'}
@@ -829,7 +668,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   <div
                     key={cat.id_integracion}
                     style={{
-                      background: '#ffffff',
+                      background: 'var(--bg-surface)',
                       borderRadius: '16px',
                       border: `1px solid ${isActive ? (isDidit ? '#c4b5fd' : isAwsS3 ? '#fdba74' : '#93c5fd') : '#e2e8f0'}`,
                       boxShadow: isActive
@@ -848,8 +687,8 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     <div
                       style={{
                         padding: '18px 22px',
-                        borderBottom: '1px solid #f1f5f9',
-                        background: isActive ? '#f8fafc' : '#fafafa',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        background: isActive ? 'var(--bg-soft)' : '#fafafa',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center'
@@ -880,13 +719,13 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                         </div>
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-main)' }}>
                               {cat.nombre}
                             </h3>
                             <span
                               style={{
                                 background: isDidit ? '#f5f3ff' : isAwsS3 ? '#fff7ed' : '#f1f5f9',
-                                color: isDidit ? '#7c3aed' : isAwsS3 ? '#c2410c' : '#475569',
+                                color: isDidit ? '#7c3aed' : isAwsS3 ? '#c2410c' : 'var(--text-secondary)',
                                 padding: '2px 6px',
                                 borderRadius: '4px',
                                 fontSize: '10px',
@@ -896,7 +735,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               {cat.tipo}
                             </span>
                           </div>
-                          <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>
+                          <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
                             {cat.descripcion || 'Servicio de integración API'}
                           </p>
                         </div>
@@ -913,6 +752,8 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                           style={{
                             width: '44px',
                             height: '24px',
+                            minHeight: 0,
+                            justifyContent: 'flex-start',
                             borderRadius: '999px',
                             background: isActive ? '#059669' : '#cbd5e1',
                             border: 'none',
@@ -927,7 +768,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               width: '20px',
                               height: '20px',
                               borderRadius: '50%',
-                              background: '#ffffff',
+                              background: 'var(--bg-surface)',
                               transform: isActive ? 'translateX(20px)' : 'translateX(0)',
                               transition: 'transform 0.2s ease',
                               boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
@@ -942,7 +783,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                       {/* Status summary */}
                       <div
                         style={{
-                          background: isActive ? (isDidit ? '#faf5ff' : isAwsS3 ? '#fff7ed' : '#eff6ff') : '#f8fafc',
+                          background: isActive ? (isDidit ? '#faf5ff' : isAwsS3 ? '#fff7ed' : '#eff6ff') : 'var(--bg-soft)',
                           borderRadius: '10px',
                           padding: '10px 14px',
                           display: 'flex',
@@ -957,10 +798,10 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               width: '8px',
                               height: '8px',
                               borderRadius: '50%',
-                              background: isActive ? (isDidit ? '#7c3aed' : isAwsS3 ? '#ea580c' : '#2563eb') : '#94a3b8'
+                              background: isActive ? (isDidit ? '#7c3aed' : isAwsS3 ? '#ea580c' : 'var(--color-primary)') : '#94a3b8'
                             }}
                           />
-                          <span style={{ fontWeight: 600, color: '#334155' }}>
+                          <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
                             {isActive
                               ? isAwsS3
                                 ? 'Almacenamiento activo en AWS S3 (Bucket conectado)'
@@ -972,7 +813,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               : 'Servicio deshabilitado'}
                           </span>
                         </div>
-                        <span style={{ color: '#64748b' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>
                           Ambiente: <strong>{(form.ambiente || 'sandbox').toUpperCase()}</strong>
                         </span>
                       </div>
@@ -980,7 +821,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                       {/* Fields */}
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                             Ambiente de Ejecución
                           </label>
                           <select
@@ -995,9 +836,9 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               width: '100%',
                               padding: '8px 10px',
                               borderRadius: '8px',
-                              border: '1px solid #cbd5e1',
+                              border: '1px solid var(--border-color)',
                               fontSize: '12px',
-                              background: '#ffffff'
+                              background: 'var(--bg-surface)'
                             }}
                           >
                             <option value="sandbox">Sandbox / Demo / Pruebas</option>
@@ -1006,7 +847,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                         </div>
 
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                             Modo Simulado / Test
                           </label>
                           <select
@@ -1021,9 +862,9 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               width: '100%',
                               padding: '8px 10px',
                               borderRadius: '8px',
-                              border: '1px solid #cbd5e1',
+                              border: '1px solid var(--border-color)',
                               fontSize: '12px',
-                              background: '#ffffff'
+                              background: 'var(--bg-surface)'
                             }}
                           >
                             <option value="true">Sí (Simulación con feedback)</option>
@@ -1034,7 +875,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
 
                       {/* Client ID / Workflow ID / Access Key ID */}
                       <div>
-                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                           {isAwsS3 ? 'AWS Access Key ID' : isJumio ? 'API Token / Client ID' : isDocuSign ? 'Integration Key (Client ID)' : isDidit ? 'Didit Workflow ID (UUID)' : 'Client ID'}
                         </label>
                         <input
@@ -1051,7 +892,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                             width: '100%',
                             padding: '8px 10px',
                             borderRadius: '8px',
-                            border: '1px solid #cbd5e1',
+                            border: '1px solid var(--border-color)',
                             fontSize: '12px',
                             fontFamily: 'monospace'
                           }}
@@ -1061,7 +902,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                       {/* Didit Dedicated API Key */}
                       {isDidit && (
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                             Didit API Key (x-api-key)
                           </label>
                           <div style={{ position: 'relative' }}>
@@ -1079,7 +920,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                                 width: '100%',
                                 padding: '8px 36px 8px 10px',
                                 borderRadius: '8px',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid var(--border-color)',
                                 fontSize: '12px',
                                 fontFamily: 'monospace'
                               }}
@@ -1112,7 +953,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
 
                       {/* Client Secret / Webhook Secret / AWS Secret Key */}
                       <div>
-                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                           {isAwsS3 ? 'AWS Secret Access Key' : isJumio ? 'API Secret / Key' : isDocuSign ? 'Secret Key (HMAC / RSA)' : isDidit ? 'Webhook Secret (HMAC SHA-256)' : 'Client Secret'}
                         </label>
                         <div style={{ position: 'relative' }}>
@@ -1130,7 +971,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               width: '100%',
                               padding: '8px 36px 8px 10px',
                               borderRadius: '8px',
-                              border: '1px solid #cbd5e1',
+                              border: '1px solid var(--border-color)',
                               fontSize: '12px',
                               fontFamily: 'monospace'
                             }}
@@ -1163,7 +1004,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                       {/* Account ID / Extra param if DocuSign or AWS S3 */}
                       {(isDocuSign || isAwsS3) && (
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                             {isAwsS3 ? 'Nombre del Bucket S3' : 'DocuSign Account ID (API GUID)'}
                           </label>
                           <input
@@ -1180,7 +1021,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               width: '100%',
                               padding: '8px 10px',
                               borderRadius: '8px',
-                              border: '1px solid #cbd5e1',
+                              border: '1px solid var(--border-color)',
                               fontSize: '12px',
                               fontFamily: 'monospace'
                             }}
@@ -1190,7 +1031,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
 
                       {/* Base URL / Region */}
                       <div>
-                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                           {isAwsS3 ? 'Región AWS (o URL Endpoint S3)' : 'URL Base Endpoint'}
                         </label>
                         <input
@@ -1207,7 +1048,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                             width: '100%',
                             padding: '8px 10px',
                             borderRadius: '8px',
-                            border: '1px solid #cbd5e1',
+                            border: '1px solid var(--border-color)',
                             fontSize: '12px'
                           }}
                         />
@@ -1216,7 +1057,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                       {/* Webhook URL (no aplica para AWS S3) */}
                       {!isAwsS3 && (
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                             URL de Notificación Webhook
                           </label>
                           <input
@@ -1233,7 +1074,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               width: '100%',
                               padding: '8px 10px',
                               borderRadius: '8px',
-                              border: '1px solid #cbd5e1',
+                              border: '1px solid var(--border-color)',
                               fontSize: '12px'
                             }}
                           />
@@ -1252,8 +1093,8 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     <div
                       style={{
                         padding: '14px 22px',
-                        background: '#f8fafc',
-                        borderTop: '1px solid #f1f5f9',
+                        background: 'var(--bg-soft)',
+                        borderTop: '1px solid var(--border-subtle)',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center'
@@ -1272,7 +1113,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '6px',
-                          background: isAwsS3 ? '#ea580c' : '#2563eb',
+                          background: isAwsS3 ? '#ea580c' : 'var(--color-primary)',
                           color: '#ffffff',
                           border: 'none',
                           padding: '7px 14px',
@@ -1300,7 +1141,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
       {activeTab === 'catalogo' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
+            <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>
               Catálogo maestro de proveedores y APIs integradas en la plataforma de créditos.
             </p>
             <button
@@ -1319,7 +1160,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                background: '#0f172a',
+                background: 'var(--color-primary)',
                 color: '#ffffff',
                 border: 'none',
                 padding: '8px 14px',
@@ -1335,15 +1176,15 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
 
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-surface)',
               borderRadius: '14px',
-              border: '1px solid #e2e8f0',
+              border: '1px solid var(--border-color)',
               overflow: 'hidden'
             }}
           >
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569' }}>
+                <tr style={{ background: 'var(--bg-soft)', borderBottom: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}>
                   <th style={{ padding: '12px 16px', fontWeight: 600 }}>Código</th>
                   <th style={{ padding: '12px 16px', fontWeight: 600 }}>Proveedor / Nombre</th>
                   <th style={{ padding: '12px 16px', fontWeight: 600 }}>Tipo Servicio</th>
@@ -1354,18 +1195,18 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
               </thead>
               <tbody>
                 {catalogoIntegraciones.map((cat) => (
-                  <tr key={cat.id_integracion} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '12px 16px', fontFamily: 'monospace', fontWeight: 700, color: cat.codigo === 'DIDIT' ? '#7c3aed' : cat.codigo === 'AWS_S3' ? '#ea580c' : '#2563eb' }}>
+                  <tr key={cat.id_integracion} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td style={{ padding: '12px 16px', fontFamily: 'monospace', fontWeight: 700, color: cat.codigo === 'DIDIT' ? '#7c3aed' : cat.codigo === 'AWS_S3' ? '#ea580c' : 'var(--color-primary)' }}>
                       {cat.codigo}
                     </td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0f172a' }}>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-main)' }}>
                       {cat.nombre}
                     </td>
                     <td style={{ padding: '12px 16px' }}>
                       <span
                         style={{
                           background: cat.codigo === 'DIDIT' ? '#f5f3ff' : cat.codigo === 'AWS_S3' ? '#fff7ed' : '#f1f5f9',
-                          color: cat.codigo === 'DIDIT' ? '#7c3aed' : cat.codigo === 'AWS_S3' ? '#c2410c' : '#475569',
+                          color: cat.codigo === 'DIDIT' ? '#7c3aed' : cat.codigo === 'AWS_S3' ? '#c2410c' : 'var(--text-secondary)',
                           border: cat.codigo === 'DIDIT' ? '1px solid #ddd6fe' : cat.codigo === 'AWS_S3' ? '1px solid #fed7aa' : 'none',
                           padding: '3px 8px',
                           borderRadius: '6px',
@@ -1376,10 +1217,10 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                         {cat.tipo}
                       </span>
                     </td>
-                    <td style={{ padding: '12px 16px', color: '#64748b', fontSize: '12px' }}>
+                    <td style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '12px' }}>
                       {cat.url_base || 'No especificada'}
                     </td>
-                    <td style={{ padding: '12px 16px', color: '#64748b' }}>
+                    <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>
                       {cat.descripcion || 'Sin descripción'}
                     </td>
                     <td style={{ padding: '12px 16px' }}>
@@ -1427,7 +1268,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
         >
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-surface)',
               borderRadius: '16px',
               width: '100%',
               maxWidth: '560px',
@@ -1438,16 +1279,16 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
             <div
               style={{
                 padding: '18px 24px',
-                borderBottom: '1px solid #f1f5f9',
+                borderBottom: '1px solid var(--border-subtle)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                background: '#f8fafc'
+                background: 'var(--bg-soft)'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <Building2 size={20} color="#2563eb" />
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                <Building2 size={20} color="var(--color-primary)" />
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-main)' }}>
                   {editingFinanciera ? 'Editar Entidad Financiera' : 'Nueva Entidad Financiera / Librancera'}
                 </h3>
               </div>
@@ -1463,7 +1304,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
             <form onSubmit={handleSaveFinanciera} style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                     NIT *
                   </label>
                   <input
@@ -1472,11 +1313,11 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     placeholder="Ej: 901888001-1"
                     value={financieraForm.nit}
                     onChange={(e) => setFinancieraForm({ ...financieraForm, nit: e.target.value })}
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                     Razón Social *
                   </label>
                   <input
@@ -1485,14 +1326,14 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     placeholder="Ej: P&S SOLUCIONES FINANCIERAS SAS"
                     value={financieraForm.razonSocial}
                     onChange={(e) => setFinancieraForm({ ...financieraForm, razonSocial: e.target.value })}
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                   />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                     Sigla / Nombre Comercial
                   </label>
                   <input
@@ -1500,11 +1341,11 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     placeholder="Ej: P&S"
                     value={financieraForm.sigla}
                     onChange={(e) => setFinancieraForm({ ...financieraForm, sigla: e.target.value })}
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                     Teléfono
                   </label>
                   <input
@@ -1512,14 +1353,14 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     placeholder="Ej: (601) 321 0000"
                     value={financieraForm.telefono}
                     onChange={(e) => setFinancieraForm({ ...financieraForm, telefono: e.target.value })}
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                   />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                     Correo de Contacto
                   </label>
                   <input
@@ -1527,11 +1368,11 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     placeholder="contacto@financiera.com"
                     value={financieraForm.correo}
                     onChange={(e) => setFinancieraForm({ ...financieraForm, correo: e.target.value })}
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                     Sitio Web
                   </label>
                   <input
@@ -1539,13 +1380,13 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     placeholder="https://www.financiera.com"
                     value={financieraForm.sitioWeb}
                     onChange={(e) => setFinancieraForm({ ...financieraForm, sitioWeb: e.target.value })}
-                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                   Dirección
                 </label>
                 <input
@@ -1553,7 +1394,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   placeholder="Calle 100 # 15-20, Bogotá"
                   value={financieraForm.direccion}
                   onChange={(e) => setFinancieraForm({ ...financieraForm, direccion: e.target.value })}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                 />
               </div>
 
@@ -1565,7 +1406,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   onChange={(e) => setFinancieraForm({ ...financieraForm, indActivo: e.target.checked })}
                   style={{ width: '16px', height: '16px' }}
                 />
-                <label htmlFor="chk-financiera-activo" style={{ fontSize: '13px', color: '#334155', cursor: 'pointer' }}>
+                <label htmlFor="chk-financiera-activo" style={{ fontSize: '13px', color: 'var(--text-secondary)', cursor: 'pointer' }}>
                   Entidad activa para originación de créditos
                 </label>
               </div>
@@ -1576,7 +1417,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   justifyContent: 'flex-end',
                   gap: '10px',
                   marginTop: '16px',
-                  borderTop: '1px solid #f1f5f9',
+                  borderTop: '1px solid var(--border-subtle)',
                   paddingTop: '16px'
                 }}
               >
@@ -1586,8 +1427,8 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   style={{
                     padding: '8px 16px',
                     borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
+                    border: '1px solid var(--border-color)',
+                    background: 'var(--bg-surface)',
                     fontSize: '13px',
                     cursor: 'pointer'
                   }}
@@ -1601,7 +1442,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     padding: '8px 18px',
                     borderRadius: '8px',
                     border: 'none',
-                    background: '#2563eb',
+                    background: 'var(--color-primary)',
                     color: '#ffffff',
                     fontSize: '13px',
                     fontWeight: 600,
@@ -1638,7 +1479,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
         >
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-surface)',
               borderRadius: '16px',
               width: '100%',
               maxWidth: '480px',
@@ -1649,14 +1490,14 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
             <div
               style={{
                 padding: '18px 24px',
-                borderBottom: '1px solid #f1f5f9',
+                borderBottom: '1px solid var(--border-subtle)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                background: '#f8fafc'
+                background: 'var(--bg-soft)'
               }}
             >
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-main)' }}>
                 Registrar Integración en Catálogo
               </h3>
               <button
@@ -1670,7 +1511,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
 
             <form onSubmit={handleSaveCatalogo} style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                   Código Identificador (Único) *
                 </label>
                 <input
@@ -1679,12 +1520,12 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   placeholder="Ej: TRANSUNION, DATACREDITO, JUMIO"
                   value={catalogoForm.codigo}
                   onChange={(e) => setCatalogoForm({ ...catalogoForm, codigo: e.target.value.toUpperCase() })}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', fontFamily: 'monospace' }}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px', fontFamily: 'monospace' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                   Nombre del Proveedor / Servicio *
                 </label>
                 <input
@@ -1693,18 +1534,18 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   placeholder="Ej: TransUnion Scoring API"
                   value={catalogoForm.nombre}
                   onChange={(e) => setCatalogoForm({ ...catalogoForm, nombre: e.target.value })}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                   Tipo de Servicio
                 </label>
                 <select
                   value={catalogoForm.tipo}
                   onChange={(e) => setCatalogoForm({ ...catalogoForm, tipo: e.target.value })}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                 >
                   <option value="BIOMETRIA">BIOMETRÍA / VALIDACIÓN DE IDENTIDAD</option>
                   <option value="FIRMA_DIGITAL">FIRMA DIGITAL / PAGARÉS</option>
@@ -1716,7 +1557,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                   URL Base Predeterminada
                 </label>
                 <input
@@ -1724,12 +1565,12 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   placeholder="https://api.proveedor.com"
                   value={catalogoForm.urlBase}
                   onChange={(e) => setCatalogoForm({ ...catalogoForm, urlBase: e.target.value })}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                   Descripción
                 </label>
                 <textarea
@@ -1737,7 +1578,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   placeholder="Descripción de la función del proveedor..."
                   value={catalogoForm.descripcion}
                   onChange={(e) => setCatalogoForm({ ...catalogoForm, descripcion: e.target.value })}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px' }}
                 />
               </div>
 
@@ -1747,7 +1588,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   justifyContent: 'flex-end',
                   gap: '10px',
                   marginTop: '10px',
-                  borderTop: '1px solid #f1f5f9',
+                  borderTop: '1px solid var(--border-subtle)',
                   paddingTop: '16px'
                 }}
               >
@@ -1757,8 +1598,8 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                   style={{
                     padding: '8px 16px',
                     borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
+                    border: '1px solid var(--border-color)',
+                    background: 'var(--bg-surface)',
                     fontSize: '13px',
                     cursor: 'pointer'
                   }}
@@ -1772,7 +1613,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                     padding: '8px 18px',
                     borderRadius: '8px',
                     border: 'none',
-                    background: '#0f172a',
+                    background: 'var(--color-primary)',
                     color: '#ffffff',
                     fontSize: '13px',
                     fontWeight: 600,

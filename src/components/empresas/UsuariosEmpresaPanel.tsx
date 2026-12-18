@@ -43,7 +43,7 @@ export const UsuariosEmpresaPanel: React.FC<{ token: string; notify: Notify; emp
   );
 
   return (
-    <div className="detail-section">
+    <div className="dir-seccion">
       <div className="rec-actions">
         <h3 className="rec-spacer">Usuarios de la empresa</h3>
         <button type="button" className="rec-btn" onClick={() => { setForm(VACIO); setError(''); setAbierto(true); }}><Plus size={15} aria-hidden="true" /> Crear usuario</button>

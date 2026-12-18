@@ -23,6 +23,7 @@ import { CuentasEgresoPanel } from './components/configuracion-financiera/Cuenta
 import { TasasInteresView } from './components/configuracion-financiera/TasasInteresView';
 import { PlazosPagoView } from './components/configuracion-financiera/PlazosPagoView';
 import { FormatosCreditoView } from './components/configuracion-financiera/FormatosCreditoView';
+import { DirectorioEmpresas } from './components/empresas/DirectorioEmpresas';
 import { FinancierasIntegracionesView } from './components/configuracion-financiera/FinancierasIntegracionesView';
 import { TiposFianzasView } from './components/configuracion-financiera/TiposFianzasView';
 import { ParametrosFinancierosView } from './components/configuracion-financiera/ParametrosFinancierosView';
@@ -1269,7 +1270,8 @@ function App() {
     bancos: [],
     tiposCuenta: [],
     estadosCivil: [],
-    tiposVivienda: []
+    tiposVivienda: [],
+    cargos: []
   });
   const [citySearch, setCitySearch] = useState('');
   const [cityComboOpen, setCityComboOpen] = useState(false);
@@ -1638,12 +1640,6 @@ function App() {
                       ? 'Formalización Jurídica'
                       : 'Modulo operativo';
 
-  const overview = [
-    { label: 'Usuarios', value: users.length },
-    { label: 'Roles', value: roles.length },
-    { label: 'Permisos', value: permissions.length },
-    { label: 'Mis modulos', value: visibleUserModules.length }
-  ];
   const responsableOptions = roles.length
     ? roles
     : [
@@ -5181,6 +5177,9 @@ function App() {
     if (view === 'bancos') {
       return { root: 'Configuración financiera', current: 'Entidades bancarias' };
     }
+    if (view === 'financieras') {
+      return { root: 'Configuración financiera', current: 'Financieras e integraciones' };
+    }
     if (view === 'docusign') {
       return { root: 'Formalización & Legal', current: 'Firmas electrónicas y pagarés' };
     }
@@ -5691,17 +5690,6 @@ function App() {
             onToggleSidebar={() => setSidebarOpen((current) => !current)}
           />
 
-        {!isProductosCreditoModule && view !== 'reportes' && (
-          <section className="metrics-strip">
-            {overview.map((item) => (
-              <div key={item.label} className="metric-item">
-                <span>{item.label}</span>
-                <strong>{item.value}</strong>
-              </div>
-            ))}
-          </section>
-        )}
-
         {view === 'dashboard' && (
           <section className="dashboard-view executive-dashboard">
             <div className={branding.bannerUrl ? 'executive-heading con-banner' : 'executive-heading'} style={branding.bannerUrl ? brandBackdrop(branding) : undefined}>
@@ -5924,6 +5912,12 @@ function App() {
                 </button>
               ))}
             </div>
+            <header className="rec-head">
+              <div>
+                <span className="section-kicker">Empresas y pagadurías</span>
+                <h1>{{ registro: 'Registro de empresas', directorio: 'Directorio de empresas', empleados: 'Empleados por empresa' }[empresaTab]}</h1>
+              </div>
+            </header>
 
             {empresaTab === 'registro' && (
               <form className="surface pagaduria-form" onSubmit={handleCreateEmpresa}>
@@ -6295,84 +6289,19 @@ function App() {
             )}
 
             {empresaTab === 'directorio' && (
-              <section className="content-grid pagaduria-grid">
-                <aside className="surface pagaduria-list">
-                  <div className="surface-title">
-                    <h2>Empresas</h2>
-                    <span>{empresas.length} registros</span>
-                  </div>
-                  <div className="list-panel">
-                    {empresas.map((empresa) => (
-                      <button
-                        key={empresa.id}
-                        type="button"
-                        className={selectedEmpresaId === empresa.id ? 'company-row active' : 'company-row'}
-                        onClick={() => setSelectedEmpresaId(empresa.id)}
-                      >
-                        <strong>{empresa.razonSocial}</strong>
-                        <span>{empresa.nit} - {empresa.empleados} empleados</span>
-                      </button>
-                    ))}
-                  </div>
-                </aside>
-
-                <section className="surface company-detail">
-                  <div className="surface-title">
-                    <h2>{selectedEmpresa?.razonSocial ?? 'Detalle de empresa'}</h2>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <span>{selectedEmpresa?.estado ?? 'Sin seleccion'}</span>
-                      {selectedEmpresa && (
-                        <button type="button" onClick={() => startEditEmpresa(selectedEmpresa)}>Editar empresa</button>
-                      )}
-                      {selectedEmpresa && session?.user.permissions.includes('empresas:create') && (
-                        <button type="button" className="ghost-button" onClick={() => void toggleEmpresaEstado(selectedEmpresa)}>{selectedEmpresa.estado === 'INACTIVO' ? 'Reactivar' : 'Inactivar'}</button>
-                      )}
-                    </div>
-                  </div>
-                  {selectedEmpresa ? (
-                    <div className="detail-sections">
-                      <div className="detail-section">
-                        <h3>Informacion general</h3>
-                        <div className="detail-grid">
-                          <p><strong>Nit:</strong> {selectedEmpresa.nit}</p>
-                          <p><strong>Razon social:</strong> {selectedEmpresa.razonSocial}</p>
-                          <p><strong>Vendedor / Asesor:</strong> {selectedEmpresa.vendedor ?? '-'}</p>
-                          <p><strong>Naturaleza:</strong> {selectedEmpresa.naturaleza ?? '-'}</p>
-                          <p><strong>Direccion:</strong> {selectedEmpresa.direccionCompuesta ?? selectedEmpresa.domicilio ?? '-'}</p>
-                          <p><strong>Correo:</strong> {selectedEmpresa.correo ?? '-'}</p>
-                          <p><strong>Telefono:</strong> {selectedEmpresa.telefono ?? '-'}</p>
-                          <p><strong>Codigo:</strong> {selectedEmpresa.codigo ?? '-'}</p>
-                        </div>
-                      </div>
-                      <div className="detail-section">
-                        <h3>Contactos</h3>
-                        <div className="detail-grid">
-                          <p><strong>Representante legal:</strong> {selectedEmpresa.representanteLegal ?? '-'}</p>
-                          <p><strong>Doc. Representante:</strong> {[selectedEmpresa.tipoIdentificacionRepresentante, selectedEmpresa.identificacionRepresentante].filter(Boolean).join(' ') || '-'}</p>
-                          <p><strong>Contacto (Cargo):</strong> {[selectedEmpresa.contactoNombre, selectedEmpresa.contactoCargo ? `(${selectedEmpresa.contactoCargo})` : ''].filter(Boolean).join(' ') || '-'}</p>
-                          <p><strong>Correo contacto:</strong> {selectedEmpresa.contactoCorreo ?? '-'}</p>
-                          <p><strong>Telefono contacto:</strong> {selectedEmpresa.contactoTelefono ?? '-'}</p>
-                        </div>
-                      </div>
-                      <div className="detail-section">
-                        <h3>Informacion financiera y Cámara</h3>
-                        <div className="detail-grid">
-                          <p><strong>Fecha constitucion:</strong> {formatDate(selectedEmpresa.fechaConstitucion)}</p>
-                          <p><strong>Capital de sociedad:</strong> {typeof selectedEmpresa.capitalSociedad === 'number' ? formatMoney(selectedEmpresa.capitalSociedad) : (selectedEmpresa.capitalSociedad ?? '-')}</p>
-                          <p><strong>Fecha venta:</strong> {formatDate(selectedEmpresa.fechaVenta)}</p>
-                          <p><strong>Ventas a la fecha:</strong> {typeof selectedEmpresa.ventasFecha === 'number' ? formatMoney(selectedEmpresa.ventasFecha) : (selectedEmpresa.ventasFecha ?? '-')}</p>
-                          <p><strong>Cámara de Comercio:</strong> {selectedEmpresa.camaraNumero ? `${selectedEmpresa.camaraNumero} ${selectedEmpresa.camaraCiudad ? `(${selectedEmpresa.camaraCiudad})` : ''}` : '-'}</p>
-                        </div>
-                      </div>
-                      {session?.user.permissions.includes('usuarios:create') && (
-                        <UsuariosEmpresaPanel token={session.token} notify={notify} empresaId={selectedEmpresa.id} identificationTypes={identificationTypes} />
-                      )}
-                    </div>
-                  ) : (
-                    <p className="message-line">Selecciona una empresa para ver el detalle.</p>
-                  )}
-                </section>
-              </section>
+              <DirectorioEmpresas
+                empresas={empresas}
+                empresa={selectedEmpresa ?? null}
+                onSelect={setSelectedEmpresaId}
+                onEditar={startEditEmpresa}
+                onEstado={session?.user.permissions.includes('empresas:create') ? (empresa) => void toggleEmpresaEstado(empresa) : undefined}
+                formatMoney={formatMoney}
+                formatDate={formatDate}
+              >
+                {session?.user.permissions.includes('usuarios:create') && selectedEmpresa && (
+                  <UsuariosEmpresaPanel token={session.token} notify={notify} empresaId={selectedEmpresa.id} identificationTypes={identificationTypes} />
+                )}
+              </DirectorioEmpresas>
             )}
 
             {empresaTab === 'empleados' && session && (
@@ -8789,9 +8718,7 @@ function App() {
         )}
 
         {view === 'financieras' && session && (
-          <section className="surface" style={{ padding: '24px' }}>
-            <FinancierasIntegracionesView token={session.token} notify={notify} puedeMarca={['marca:update', 'superadmin:config'].some((p) => session.user.permissions.includes(p))} />
-          </section>
+          <FinancierasIntegracionesView token={session.token} notify={notify} puedeMarca={['marca:update', 'superadmin:config'].some((p) => session.user.permissions.includes(p))} />
         )}
 
         {view === 'docusign' && session && (

@@ -301,6 +301,7 @@ export type AddressCatalogs = {
 };
 
 export type EmployeeCatalogs = {
+  cargos: AddressCatalogItem[];
   tiposContrato: AddressCatalogItem[];
   bancos: AddressCatalogItem[];
   tiposCuenta: AddressCatalogItem[];
