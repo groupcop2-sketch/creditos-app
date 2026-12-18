@@ -5,6 +5,7 @@ export type Branding = {
   colorPrimario: string;
   colorAcento: string;
   logoUrl: string | null;
+  bannerUrl: string | null;
   urlPortal: string | null;
   correoSoporte: string | null;
   licenciaVigente: boolean;
@@ -19,6 +20,7 @@ export const DEFAULT_BRANDING: Branding = {
   colorPrimario: '#12284D',
   colorAcento: '#0FB37E',
   logoUrl: null,
+  bannerUrl: null,
   urlPortal: null,
   correoSoporte: null,
   licenciaVigente: true
@@ -54,6 +56,16 @@ export function useBranding() {
 }
 
 export const logoSrc = (b: Branding) => (b.logoUrl ? `${API_URL}${b.logoUrl}` : null);
+
+export const bannerSrc = (b: Branding) => (b.bannerUrl ? `${API_URL}${b.bannerUrl}` : null);
+
+/** Brand background for white text: the banner under a veil of the main color, or the color alone. */
+export function brandBackdrop(b: Branding, banner = bannerSrc(b)): React.CSSProperties {
+  const oscuro = shade(b.colorPrimario, -0.55), base = shade(b.colorPrimario, -0.3);
+  return banner
+    ? { background: `linear-gradient(100deg, ${oscuro}f2 20%, ${base}99), url("${banner}") center / cover no-repeat ${oscuro}` }
+    : { background: `linear-gradient(135deg, ${oscuro}, ${base})` };
+}
 
 export const iniciales = (nombre: string) => {
   const parts = nombre.replace(/[^\p{L}\p{N}& ]/gu, ' ').trim().split(/\s+/).filter(Boolean);

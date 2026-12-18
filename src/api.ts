@@ -1,3 +1,6 @@
+import type { Branding } from './branding';
+import type { VariablesEstudio } from './components/creditos/estudio-credito';
+
 export type LoginResponse = {
   token: string;
   user: SecurityUser;
@@ -12,7 +15,11 @@ export type SecurityUser = {
   identification: string;
   roles: string[];
   permissions: string[];
+  /** Login of a payroll company: only reports payments. */
+  empresa?: { id: number; nombre: string } | null;
 };
+
+export type UsuarioEmpresaRow = { id: number; nombre: string; usuario: string; correo: string; estado: string | null };
 
 export type UserRow = {
   id: number;
@@ -897,7 +904,7 @@ export type TipoEstudio = 'LIBRANZA' | 'LIBRE_INVERSION';
 export type EstudioCreditoRow = {
   id: number;
   tipo: TipoEstudio;
-  variables: Record<string, number>;
+  variables: VariablesEstudio;
   porcentaje: number;
   netoBase: number;
   minimoVariable: number | null;
@@ -975,7 +982,7 @@ export type ModalidadDesembolso = 'EFECTIVO' | 'COMPRA_CARTERA' | 'MIXTO';
 export type SoporteClienteRow = {
   id: number;
   idCompraCartera: number | null;
-  tipo: 'CEDULA_FRENTE' | 'CEDULA_REVERSO' | 'FOTO_ROSTRO' | 'CERTIFICADO_COMPRA_CARTERA';
+  tipo: 'CEDULA_FRENTE' | 'CEDULA_REVERSO' | 'FOTO_ROSTRO' | 'CERTIFICADO_COMPRA_CARTERA' | 'CERTIFICADO_BANCARIO';
   nombreArchivo: string;
   mimeType: string;
   tamanoBytes: number;
@@ -1671,6 +1678,8 @@ export const api = {
   me: (token: string) => request<SecurityUser>('/api/v1/security/auth/me', {}, token),
   listUsers: (token: string) => request<UserRow[]>('/api/v1/security/usuarios', {}, token),
   listRoles: (token: string) => request<RoleRow[]>('/api/v1/security/roles', {}, token),
+  saveMarca: (token: string, body: { nombreComercial: string; colorPrimario: string; colorAcento: string; logo?: { mimeType: string; base64: string } | null; banner?: { mimeType: string; base64: string } | null }) =>
+    request<Branding>('/api/v1/plataforma/marca', { method: 'PUT', body: JSON.stringify(body) }, token),
   getPlataformaConfig: (token: string) => request<ConfigPlataforma>('/api/v1/plataforma/config', {}, token),
   savePlataformaConfig: (token: string, body: ConfigPlataformaInput) =>
     request<ConfigPlataforma>('/api/v1/plataforma/config', { method: 'PUT', body: JSON.stringify(body) }, token),
@@ -1706,6 +1715,15 @@ export const api = {
   listEmpleadosEmpresa: (token: string, empresaId: number) => request<EmpleadoEmpresaRow[]>(`/api/v1/empresas/${empresaId}/empleados`, {}, token),
   createEmpleadoEmpresa: (token: string, empresaId: number, body: unknown) =>
     request<EmpleadoEmpresaRow>(`/api/v1/empresas/${empresaId}/empleados`, { method: 'POST', body: JSON.stringify(body) }, token),
+  updateEmpleadoEmpresa: (token: string, empresaId: number, empleadoId: number, body: unknown) =>
+    request<{ updated: boolean }>(`/api/v1/empresas/${empresaId}/empleados/${empleadoId}`, { method: 'PUT', body: JSON.stringify(body) }, token),
+  updateEmpleadoEstado: (token: string, empresaId: number, empleadoId: number, activo: boolean) =>
+    request<{ updated: boolean; creditosConSaldo: number }>(`/api/v1/empresas/${empresaId}/empleados/${empleadoId}/estado`, { method: 'PATCH', body: JSON.stringify({ activo }) }, token),
+  updateEmpresaEstado: (token: string, empresaId: number, activo: boolean) =>
+    request<unknown>(`/api/v1/empresas/${empresaId}/estado`, { method: 'PATCH', body: JSON.stringify({ activo }) }, token),
+  listUsuariosEmpresa: (token: string, empresaId: number) => request<UsuarioEmpresaRow[]>(`/api/v1/empresas/${empresaId}/usuarios`, {}, token),
+  createUsuarioEmpresa: (token: string, empresaId: number, body: unknown) =>
+    request<UsuarioEmpresaRow[]>(`/api/v1/empresas/${empresaId}/usuarios`, { method: 'POST', body: JSON.stringify(body) }, token),
   bulkCreateEmpleadosEmpresa: (token: string, empresaId: number, empleados: unknown[]) =>
     request<{ total: number; empleados: EmpleadoEmpresaRow[] }>(`/api/v1/empresas/${empresaId}/empleados/carga-masiva`, { method: 'POST', body: JSON.stringify({ empleados }) }, token),
   listSociosCatalogs: (token: string) => request<SociosCatalogs>('/api/v1/socios/catalogos', {}, token),
@@ -1881,7 +1899,7 @@ export const api = {
     request<CondicionesCredito & { notificacion: { enviado: boolean; detalle: string } }>(`/api/v1/creditos/${creditoId}/propuestas`, { method: 'POST', body: JSON.stringify(body) }, token),
   anularPropuesta: (token: string, creditoId: number, propuestaId: number) =>
     request<CondicionesCredito>(`/api/v1/creditos/${creditoId}/propuestas/${propuestaId}/anular`, { method: 'POST' }, token),
-  registrarEstudioCredito: (token: string, creditoId: number, body: { tipo: TipoEstudio; variables: Record<string, number>; porcentaje: number; observacion?: string }) =>
+  registrarEstudioCredito: (token: string, creditoId: number, body: { tipo: TipoEstudio; variables: VariablesEstudio; porcentaje: number; observacion?: string }) =>
     request<EstudioCreditoRow[]>(`/api/v1/creditos/${creditoId}/estudios`, { method: 'POST', body: JSON.stringify(body) }, token),
   listDocumentosAdicionales: (token: string, creditoId: number) =>
     request<DocumentoAdicionalRow[]>(`/api/v1/creditos/${creditoId}/documentos-adicionales`, {}, token),

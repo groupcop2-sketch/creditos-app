@@ -1,5 +1,5 @@
 import React from 'react';
-import { money, type DetalleCobro, type ResumenPeriodo } from './recaudo.api';
+import { money, type DetalleCobro, type ReporteEmpresa, type ResumenPeriodo } from './recaudo.api';
 
 export type Tab = 'resumen' | 'cobro' | 'carga' | 'formatos' | 'cierre';
 export type Notify = (text: string, tone?: 'info' | 'success' | 'warning' | 'error') => void;
@@ -10,6 +10,7 @@ export type Ctx = {
   notify: Notify;
   periodo: string;
   resumen: ResumenPeriodo | null;
+  reportes: ReporteEmpresa[];
   recargar: () => Promise<void>;
   ir: (tab: Tab, empresaId?: number) => void;
   empresaId: number | null;
@@ -17,6 +18,14 @@ export type Ctx = {
   puede: (permiso: string) => boolean;
   cerrado: boolean;
 };
+
+/** From next month back one year. */
+export function periodos() {
+  const [y, m] = new Date().toISOString().slice(0, 7).split('-').map(Number);
+  return Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(y, m - i, 1)).toISOString().slice(0, 7));
+}
+
+export const REPORTE: Record<ReporteEmpresa['estado'], [string, string]> = { ENVIADO: ['Por revisar', 'info'], APLICADO: ['Aplicado', 'good'], DEVUELTO: ['Devuelto', 'bad'] };
 
 export const Pill: React.FC<{ tone: string; children: React.ReactNode }> = ({ tone, children }) => (
   <span className={`rec-pill rec-${tone}`}>{children}</span>

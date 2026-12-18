@@ -21,7 +21,7 @@ const toInput = (c: ConfigPlataforma): ConfigPlataformaInput => ({
   licencia: { plan: c.licencia.plan ?? '', inicio: c.licencia.inicio ?? '', vencimiento: c.licencia.vencimiento ?? '', maxUsuarios: c.licencia.maxUsuarios, estado: c.licencia.estado }
 });
 
-const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
+export const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
   const reader = new FileReader();
   reader.onload = () => resolve(String(reader.result));
   reader.onerror = () => reject(new Error('No se pudo leer el archivo'));
@@ -87,7 +87,7 @@ export const SuperAdminView: React.FC<Props> = ({ token, notify }) => {
   };
 
   const lic = config.licencia;
-  const logo = logoSrc({ ...config, licenciaVigente: true });
+  const logo = logoSrc({ ...config, bannerUrl: null, licenciaVigente: true });
   const licTone = !lic.vigente ? 'bad' : lic.diasRestantes !== null && lic.diasRestantes <= 30 ? 'warn' : 'ok';
 
   return (

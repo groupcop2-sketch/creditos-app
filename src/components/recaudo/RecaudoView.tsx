@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FileDown, FileText, Mail, Receipt, Send } from 'lucide-react';
 import { api, type CuentaEgresoRow } from '../../api';
 import { openDocument } from '../DocumentViewer';
-import { ESTADO, fecha, money, nombrePeriodo, recaudoApi, type CuentaCobroDetalle, type DetalleCobro, type ResumenPeriodo } from './recaudo.api';
-import { descargar, EmpresaSelect, errorMsg, MotivoBox, Pill, TablaDetalle, type Ctx, type Notify, type Tab } from './recaudo.shared';
+import { ESTADO, fecha, money, nombrePeriodo, recaudoApi, type CuentaCobroDetalle, type DetalleCobro, type ReporteEmpresa, type ResumenPeriodo } from './recaudo.api';
+import { descargar, EmpresaSelect, errorMsg, MotivoBox, periodos, Pill, TablaDetalle, type Ctx, type Notify, type Tab } from './recaudo.shared';
 import { CargaTab, FormatosTab } from './RecaudoArchivos';
 import { CierreTab } from './RecaudoCierre';
 
@@ -16,34 +16,32 @@ const TABS: Array<[Tab, string, string]> = [
 ];
 
 const periodoActual = () => new Date().toISOString().slice(0, 7);
-function periodos() {
-  const [y, m] = periodoActual().split('-').map(Number);
-  return Array.from({ length: 14 }, (_, i) => {
-    const d = new Date(Date.UTC(y, m - 1 + 1 - i, 1));
-    return d.toISOString().slice(0, 7);
-  });
-}
 
 /** Payroll collection module: notices per company, payment files, reconciliation and monthly close. */
 export const RecaudoView: React.FC<{ token: string; notify: Notify; permisos: string[] }> = ({ token, notify, permisos }) => {
   const [tab, setTab] = useState<Tab>('resumen');
   const [periodo, setPeriodo] = useState(periodoActual());
   const [resumen, setResumen] = useState<ResumenPeriodo | null>(null);
+  const [reportes, setReportes] = useState<ReporteEmpresa[]>([]);
   const [empresaId, setEmpresaId] = useState<number | null>(null);
   const [error, setError] = useState('');
 
   const recargar = useCallback(async () => {
-    try { setResumen(await recaudoApi.periodo(token, periodo)); setError(''); }
+    try {
+      const [r, rep] = await Promise.all([recaudoApi.periodo(token, periodo), recaudoApi.reportes(token, periodo)]);
+      setResumen(r); setReportes(rep); setError('');
+    }
     catch (e) { setError(errorMsg(e, 'No se pudo cargar el periodo')); }
   }, [token, periodo]);
   useEffect(() => { void recargar(); }, [recargar]);
 
   const puede = (p: string) => permisos.includes(p);
   const ctx: Ctx = {
-    token, notify, periodo, resumen, recargar, empresaId, setEmpresaId, puede,
+    token, notify, periodo, resumen, reportes, recargar, empresaId, setEmpresaId, puede,
     cerrado: resumen?.cierre?.estado === 'CERRADO',
     ir: (t, id) => { if (id) setEmpresaId(id); setTab(t); window.scrollTo(0, 0); }
   };
+  const porRevisar = reportes.filter((r) => r.estado === 'ENVIADO').length;
   const visibles = TABS.filter(([, , p]) => puede(p));
 
   return (
@@ -62,7 +60,7 @@ export const RecaudoView: React.FC<{ token: string; notify: Notify; permisos: st
       </header>
       <nav className="rec-tabs" aria-label="Secciones de Pagos y facturación">
         {visibles.map(([k, label]) => (
-          <button key={k} type="button" className={tab === k ? 'active' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{label}</button>
+          <button key={k} type="button" className={tab === k ? 'active' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{label}{k === 'carga' && porRevisar > 0 ? ` (${porRevisar})` : ''}</button>
         ))}
       </nav>
       {error && <p className="rec-callout bad" role="alert">{error}</p>}

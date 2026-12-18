@@ -32,6 +32,10 @@ export type Conciliacion = {
   cuenta: CuentaCobro; encabezados: string[]; errores: Array<{ fila: number; motivo: string }>; items: ItemConciliado[];
   totales: { totalArchivo: number; aplicar: number; pagos: number; revision: number }; loteExistente: number | null;
 };
+export type ReporteEmpresa = {
+  id: number; empresaId: number; empresa: string; consecutivo: string; total: number; empleados: number; fechaGiro: string; observacion: string | null;
+  estado: 'ENVIADO' | 'APLICADO' | 'DEVUELTO'; motivo: string | null; fecha: string; usuario: string | null;
+};
 export type Lote = {
   id: number; codigo: string; empresaId: number; empresa: string; cuentaCobroId: number; consecutivo: string; periodo: string; nombreArchivo: string | null;
   fechaGiro: string; valorGirado: number; totalArchivo: number; totalAplicado: number; filas: number; pagos: number; estado: 'APLICADO' | 'REVERSADO';
@@ -86,6 +90,10 @@ export const recaudoApi = {
   conciliar: (t: string, body: { empresaId: number; periodo: string; texto: string }) => request<Conciliacion>(`${R}/lotes/conciliar`, json(body), t),
   aplicar: (t: string, body: { empresaId: number; periodo: string; texto: string; nombreArchivo?: string | null; fechaGiro: string; valorGirado: number }) =>
     request<Lote>(`${R}/lotes`, json(body), t),
+  reportes: (t: string, periodo: string) => request<ReporteEmpresa[]>(`${R}/reportes?periodo=${periodo}`, {}, t),
+  conciliarReporte: (t: string, id: number) => request<Conciliacion>(`${R}/reportes/${id}/conciliar`, json(), t),
+  aplicarReporte: (t: string, id: number, body: { fechaGiro: string; valorGirado: number }) => request<Lote>(`${R}/reportes/${id}/aplicar`, json(body), t),
+  devolverReporte: (t: string, id: number, motivo: string) => request<{ updated: boolean }>(`${R}/reportes/${id}/devolver`, json({ motivo }), t),
   lotes: (t: string, periodo: string) => request<Lote[]>(`${R}/lotes?periodo=${periodo}`, {}, t),
   lote: (t: string, id: number) => request<Lote>(`${R}/lotes/${id}`, {}, t),
   reversar: (t: string, id: number, motivo: string) => request<Lote>(`${R}/lotes/${id}/reversar`, json({ motivo }), t),

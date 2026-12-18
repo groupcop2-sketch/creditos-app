@@ -20,8 +20,10 @@ import {
   Layers,
   ArrowRight,
   Info,
-  Server
+  Server,
+  Palette
 } from 'lucide-react';
+import { MarcaPanel } from './MarcaPanel';
 import {
   api,
   type FinancieraRow,
@@ -32,10 +34,11 @@ import {
 interface Props {
   token: string;
   notify: (text: string, tone?: 'info' | 'success' | 'warning' | 'error') => void;
+  puedeMarca: boolean;
 }
 
-export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify }) => {
-  const [activeTab, setActiveTab] = useState<'financieras' | 'integraciones' | 'catalogo'>('financieras');
+export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, puedeMarca }) => {
+  const [activeTab, setActiveTab] = useState<'financieras' | 'integraciones' | 'catalogo' | 'marca'>('financieras');
   const [loading, setLoading] = useState(false);
 
   // Financieras State
@@ -472,7 +475,31 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify })
           <Layers size={16} />
           Catálogo de Servicios API
         </button>
+        {puedeMarca && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('marca')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '10px 18px',
+              fontSize: '14px',
+              fontWeight: activeTab === 'marca' ? 600 : 500,
+              color: activeTab === 'marca' ? '#2563eb' : '#64748b',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeTab === 'marca' ? '2px solid #2563eb' : '2px solid transparent',
+              cursor: 'pointer'
+            }}
+          >
+            <Palette size={16} />
+            Logo, banner y colores
+          </button>
+        )}
       </div>
+
+      {activeTab === 'marca' && <MarcaPanel token={token} notify={notify} />}
 
       {/* ============================================================== */}
       {/* TAB 1: LISTADO DE FINANCIERAS */}

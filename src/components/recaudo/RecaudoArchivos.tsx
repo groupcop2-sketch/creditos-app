@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileUp, Plus, Upload } from 'lucide-react';
 import { api } from '../../api';
-import { ESTADO, fecha, leerArchivo, money, parseMoney, recaudoApi, RESULTADO, type Campo, type Conciliacion, type Lote, type Plantilla } from './recaudo.api';
-import { EmpresaSelect, errorMsg, MotivoBox, Pill, type Ctx } from './recaudo.shared';
+import { ESTADO, fecha, leerArchivo, money, parseMoney, recaudoApi, RESULTADO, type Campo, type Conciliacion, type Lote, type Plantilla, type ReporteEmpresa } from './recaudo.api';
+import { EmpresaSelect, errorMsg, MotivoBox, Pill, REPORTE, type Ctx } from './recaudo.shared';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -15,13 +15,16 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
   const [fechaGiro, setFechaGiro] = useState(hoy());
   const [valorGirado, setValorGirado] = useState('');
   const [conc, setConc] = useState<Conciliacion | null>(null);
+  /** The report being reviewed; null when the reconciliation comes from an uploaded file. */
+  const [reporte, setReporte] = useState<ReporteEmpresa | null>(null);
+  const [devolviendo, setDevolviendo] = useState<number | null>(null);
   const [lotes, setLotes] = useState<Lote[]>([]);
   const [busy, setBusy] = useState(false);
   const [revirtiendo, setRevirtiendo] = useState<number | null>(null);
 
   const cargarLotes = () => recaudoApi.lotes(ctx.token, ctx.periodo).then(setLotes).catch(() => setLotes([]));
   useEffect(() => { void cargarLotes(); }, [ctx.token, ctx.periodo]);
-  useEffect(() => { setConc(null); setTexto(''); setNombreArchivo(''); setValorGirado(''); }, [sel?.id, ctx.periodo]);
+  useEffect(() => { setConc(null); setReporte(null); setTexto(''); setNombreArchivo(''); setValorGirado(''); }, [sel?.id, ctx.periodo]);
 
   const giro = parseMoney(valorGirado);
   const cuadra = conc != null && Number.isFinite(giro) && Math.round(giro * 100) === Math.round(conc.totales.totalArchivo * 100);
@@ -34,6 +37,23 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
     setTexto(await leerArchivo(file));
     setNombreArchivo(file.name);
     setConc(null);
+    setReporte(null);
+  };
+  const revisar = async (r: ReporteEmpresa) => {
+    setBusy(true);
+    try {
+      const c = await recaudoApi.conciliarReporte(ctx.token, r.id);
+      setReporte(r); setConc(c); setFechaGiro(r.fechaGiro); setValorGirado(String(r.total));
+    } catch (e) { ctx.notify(errorMsg(e, 'No se pudo abrir el reporte'), 'error'); void ctx.recargar(); }
+    finally { setBusy(false); }
+  };
+  const devolver = async (id: number, motivo: string) => {
+    try {
+      await recaudoApi.devolverReporte(ctx.token, id, motivo);
+      ctx.notify('Reporte devuelto a la empresa', 'success');
+      setDevolviendo(null); setConc(null); setReporte(null);
+      await ctx.recargar();
+    } catch (e) { ctx.notify(errorMsg(e, 'No se pudo devolver el reporte'), 'error'); }
   };
   const conciliar = async () => {
     if (!sel) return;
@@ -49,9 +69,11 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
     if (!sel || !conc) return;
     setBusy(true);
     try {
-      const lote = await recaudoApi.aplicar(ctx.token, { empresaId: sel.id, periodo: ctx.periodo, texto, nombreArchivo, fechaGiro, valorGirado: giro });
+      const lote = reporte
+        ? await recaudoApi.aplicarReporte(ctx.token, reporte.id, { fechaGiro, valorGirado: giro })
+        : await recaudoApi.aplicar(ctx.token, { empresaId: sel.id, periodo: ctx.periodo, texto, nombreArchivo, fechaGiro, valorGirado: giro });
       ctx.notify(`${lote.codigo}: ${lote.pagos} pagos aplicados por ${money(lote.totalAplicado)}`, 'success');
-      setConc(null); setTexto(''); setNombreArchivo(''); setValorGirado('');
+      setConc(null); setReporte(null); setTexto(''); setNombreArchivo(''); setValorGirado('');
       await Promise.all([ctx.recargar(), cargarLotes()]);
     } catch (e) { ctx.notify(errorMsg(e, 'No se pudo aplicar el lote'), 'error'); }
     finally { setBusy(false); }
@@ -70,7 +92,34 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
 
   return (
     <>
-      <section className="rec-panel">
+      {ctx.reportes.length > 0 && (
+        <section className="rec-panel flush">
+          <div className="rec-panel-head"><h2>Reportes recibidos de las empresas</h2><span className="rec-hint">Vienen con el pago de cada empleado. Revisa y aplica; nada se aplica solo.</span></div>
+          <div className="rec-tscroll">
+            <table className="rec-table">
+              <thead><tr><th>Empresa</th><th>Giro</th><th className="num">Empleados</th><th className="num">Total</th><th>Estado</th><th /></tr></thead>
+              <tbody>
+                {ctx.reportes.map((r) => (
+                  <tr key={r.id}>
+                    <td><strong>{r.empresa}</strong><small>{r.consecutivo}{r.usuario ? ` · ${r.usuario}` : ''}{r.observacion ? ` · ${r.observacion}` : ''}</small></td>
+                    <td>{fecha(r.fechaGiro)}</td>
+                    <td className="num">{r.empleados}</td>
+                    <td className="num">{money(r.total)}</td>
+                    <td><Pill tone={REPORTE[r.estado][1]}>{REPORTE[r.estado][0]}</Pill>{r.motivo && <small>{r.motivo}</small>}</td>
+                    <td>{r.estado === 'ENVIADO' && !ctx.cerrado && (devolviendo === r.id
+                      ? <MotivoBox id={`dev-${r.id}`} label="Qué debe corregir la empresa" boton="Devolver reporte" placeholder="Ej. el total no coincide con el giro" onCancel={() => setDevolviendo(null)} onConfirm={(m) => devolver(r.id, m)} />
+                      : <div className="rec-row-actions">
+                          <button type="button" className="rec-btn primary" disabled={busy} onClick={() => void revisar(r)}>Revisar y aplicar</button>
+                          <button type="button" className="rec-btn link danger" onClick={() => setDevolviendo(r.id)}>Devolver</button>
+                        </div>)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {!reporte && <section className="rec-panel">
         <div className="rec-form-grid">
           <EmpresaSelect id="carga-empresa" value={sel?.id ?? null} onChange={(id) => ctx.setEmpresaId(id)} empresas={empresas.map((e) => ({ id: e.id, nombre: e.nombre, extra: e.tienePlantilla ? undefined : 'sin formato' }))} />
           <div className="rec-field"><span>Cuenta de cobro</span><strong className="rec-static">{sel?.cuenta ? `${sel.cuenta.consecutivo} · ${money(sel.cuenta.total)}` : 'Sin generar'}</strong></div>
@@ -98,17 +147,21 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
               <button type="button" className="rec-btn primary" disabled={!texto || busy} onClick={conciliar}><Upload size={15} aria-hidden="true" /> Leer y conciliar</button></div>
           </>
         )}
-      </section>
+      </section>}
 
       {conc && (
         <section className="rec-panel">
           <div className="rec-actions">
-            <h2 className="rec-spacer">Conciliación · {conc.cuenta.consecutivo}</h2>
+            <h2 className="rec-spacer">{reporte ? `Reporte de ${reporte.empresa}` : 'Conciliación'} · {conc.cuenta.consecutivo}</h2>
             <div className="rec-chips">
               {Object.entries(conc.items.reduce<Record<string, number>>((m, i) => ((m[i.resultado] = (m[i.resultado] || 0) + 1), m), {}))
                 .map(([k, n]) => <Pill key={k} tone={RESULTADO[k as keyof typeof RESULTADO][1]}>{RESULTADO[k as keyof typeof RESULTADO][0]}: {n}</Pill>)}
             </div>
           </div>
+          {reporte && <div className="rec-form-grid">
+            <label className="rec-field"><span>Fecha del giro</span><input type="date" max={hoy()} value={fechaGiro} onChange={(e) => setFechaGiro(e.target.value)} /></label>
+            <label className="rec-field"><span>Valor girado (confírmalo con el extracto)</span><input inputMode="decimal" value={valorGirado} onChange={(e) => setValorGirado(e.target.value)} /></label>
+          </div>}
           <div className="rec-tiles">
             <div><span>Total del archivo</span><strong>{money(conc.totales.totalArchivo)}</strong></div>
             <div><span>Valor girado</span><strong>{Number.isFinite(giro) ? money(giro) : '—'}</strong></div>
@@ -140,7 +193,7 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
           </div>
           <div className="rec-actions">
             <span className="rec-spacer rec-hint">Cada pago se aplica con la regla de cartera: cuotas más antiguas primero; mora, cargos, interés y capital.</span>
-            <button type="button" className="rec-btn" onClick={() => setConc(null)}>Descartar</button>
+            <button type="button" className="rec-btn" onClick={() => { setConc(null); setReporte(null); }}>{reporte ? 'Cerrar' : 'Descartar'}</button>
             <button type="button" className="rec-btn primary" disabled={!puedeAplicar} onClick={aplicar}>{busy ? 'Aplicando…' : `Aplicar ${conc.totales.pagos} pagos por ${money(conc.totales.aplicar)}`}</button>
           </div>
         </section>

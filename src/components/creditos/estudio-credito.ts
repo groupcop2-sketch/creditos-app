@@ -5,6 +5,7 @@ export type VariablesEstudio = {
   salario?: number;
   aportesLey?: number;
   deduccionesNomina?: number;
+  deduccionesItems?: Array<{ concepto: string; valor: number }>;
   ingresosDemostrables?: number;
   obligacionesCentrales?: number;
 };

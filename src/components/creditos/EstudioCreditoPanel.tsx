@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calculator, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Calculator, CheckCircle2, AlertTriangle, Plus, X } from 'lucide-react';
 import { api, type CreditoRow, type EstudioCreditoRow, type TipoEstudio } from '../../api';
 import { calcularEstudio, PORCENTAJE_APORTES_LEY, PORCENTAJE_ESTUDIO_DEFECTO, type VariablesEstudio } from './estudio-credito';
 
@@ -18,6 +18,7 @@ const toText = (value: number) => (value ? value.toLocaleString('es-CO') : '');
 export const EstudioCreditoPanel: React.FC<Props> = ({ token, credito, readOnly = false, formatMoney, formatDateTime, onEstudiosChange }) => {
   const [tipo, setTipo] = useState<TipoEstudio>(/libranza/i.test(credito.tipoCredito || '') ? 'LIBRANZA' : 'LIBRE_INVERSION');
   const [vars, setVars] = useState<VariablesEstudio>({});
+  const [items, setItems] = useState<Array<{ concepto: string; valor: number }>>([{ concepto: '', valor: 0 }]);
   const [aportesManual, setAportesManual] = useState(false);
   const [porcentaje, setPorcentaje] = useState(PORCENTAJE_ESTUDIO_DEFECTO);
   const [observacion, setObservacion] = useState('');
@@ -30,11 +31,13 @@ export const EstudioCreditoPanel: React.FC<Props> = ({ token, credito, readOnly 
       .then((rows) => {
         setEstudios(rows);
         onEstudiosChange(rows.length);
-        // Closed stage: show the last saved study exactly as it was approved.
-        if (readOnly && rows[0]) {
+        // Start from the last saved study, so deductions can be added later without typing everything again.
+        if (rows[0]) {
+          const { deduccionesItems, ...v } = rows[0].variables;
           setTipo(rows[0].tipo);
-          setVars(rows[0].variables);
-          setAportesManual(true);
+          setVars(v);
+          setItems(deduccionesItems?.length ? deduccionesItems : [{ concepto: v.deduccionesNomina ? 'Deducciones de nómina' : '', valor: v.deduccionesNomina ?? 0 }]);
+          setAportesManual(readOnly || (v.aportesLey ?? 0) !== Math.round(((v.salario ?? 0) * PORCENTAJE_APORTES_LEY) / 100));
           setPorcentaje(rows[0].porcentaje);
         }
       })
@@ -44,16 +47,23 @@ export const EstudioCreditoPanel: React.FC<Props> = ({ token, credito, readOnly 
   }, [token, credito.id, readOnly]);
 
   const variables = useMemo<VariablesEstudio>(() => {
-    if (tipo !== 'LIBRANZA' || aportesManual) return vars;
-    return { ...vars, aportesLey: Math.round(((vars.salario ?? 0) * PORCENTAJE_APORTES_LEY) / 100) };
-  }, [tipo, vars, aportesManual]);
+    if (tipo !== 'LIBRANZA') return vars;
+    return {
+      ...vars,
+      deduccionesNomina: items.reduce((s, i) => s + i.valor, 0),
+      ...(aportesManual ? {} : { aportesLey: Math.round(((vars.salario ?? 0) * PORCENTAJE_APORTES_LEY) / 100) })
+    };
+  }, [tipo, vars, items, aportesManual]);
 
   const resultado = useMemo(() => calcularEstudio(tipo, variables, porcentaje), [tipo, variables, porcentaje]);
   const cuota = credito.cuotaEstimada;
   const viable = cuota == null ? resultado.cuotaMaxima > 0 : cuota <= resultado.cuotaMaxima;
   const hasData = tipo === 'LIBRANZA' ? (variables.salario ?? 0) > 0 : (variables.ingresosDemostrables ?? 0) > 0;
 
-  const field = (key: keyof VariablesEstudio, label: string, hint?: string) => (
+  const setItem = (index: number, patch: Partial<{ concepto: string; valor: number }>) =>
+    setItems((current) => current.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+
+  const field = (key: Exclude<keyof VariablesEstudio, 'deduccionesItems'>, label: string, hint?: string) => (
     <label className="estudio-field">
       <span>{label}</span>
       <div className="estudio-money">
@@ -76,8 +86,12 @@ export const EstudioCreditoPanel: React.FC<Props> = ({ token, credito, readOnly 
     setSaving(true);
     setError('');
     try {
-      const keys: Array<keyof VariablesEstudio> = tipo === 'LIBRANZA' ? ['salario', 'aportesLey', 'deduccionesNomina'] : ['ingresosDemostrables', 'obligacionesCentrales'];
-      const payload = Object.fromEntries(keys.map((key) => [key, variables[key] ?? 0]));
+      const payload: VariablesEstudio = tipo === 'LIBRANZA'
+        ? {
+            salario: variables.salario ?? 0, aportesLey: variables.aportesLey ?? 0, deduccionesNomina: variables.deduccionesNomina,
+            deduccionesItems: items.filter((i) => i.valor > 0).map((i, n) => ({ concepto: i.concepto.trim() || `Deducción ${n + 1}`, valor: i.valor }))
+          }
+        : { ingresosDemostrables: variables.ingresosDemostrables ?? 0, obligacionesCentrales: variables.obligacionesCentrales ?? 0 };
       const rows = await api.registrarEstudioCredito(token, credito.id, { tipo, variables: payload, porcentaje, observacion: observacion.trim() || undefined });
       setEstudios(rows);
       onEstudiosChange(rows.length);
@@ -110,7 +124,20 @@ export const EstudioCreditoPanel: React.FC<Props> = ({ token, credito, readOnly 
             <>
               {field('salario', 'Salario')}
               {field('aportesLey', 'Aportes de ley', aportesManual ? 'Valor ingresado manualmente' : `Calculado: ${PORCENTAJE_APORTES_LEY}% del salario (salud 4% + pensión 4%). Puedes ajustarlo.`)}
-              {field('deduccionesNomina', 'Deducciones de nómina', 'Descuentos vigentes en el desprendible')}
+              <div className="estudio-field" role="group" aria-label="Deducciones de nómina">
+                <span>Deducciones de nómina</span>
+                {items.map((item, index) => (
+                  <div className="estudio-item" key={index}>
+                    <input aria-label={`Concepto de la deducción ${index + 1}`} maxLength={80} placeholder="Concepto (ej. cooperativa)" value={item.concepto} onChange={(event) => setItem(index, { concepto: event.target.value })} />
+                    <div className="estudio-money"><i aria-hidden="true">$</i><input aria-label={`Valor de la deducción ${index + 1}`} inputMode="numeric" placeholder="0" value={toText(item.valor)} onChange={(event) => setItem(index, { valor: toNumber(event.target.value) })} /></div>
+                    {!readOnly && items.length > 1 && <button type="button" className="estudio-link" aria-label={`Quitar deducción ${index + 1}`} onClick={() => setItems((current) => current.filter((_, i) => i !== index))}><X size={15} aria-hidden="true" /></button>}
+                  </div>
+                ))}
+                <div className="estudio-item-total">
+                  {!readOnly && items.length < 30 && <button type="button" className="estudio-link" onClick={() => setItems((current) => [...current, { concepto: '', valor: 0 }])}><Plus size={14} aria-hidden="true" /> Agregar deducción</button>}
+                  <strong>Total {formatMoney(variables.deduccionesNomina)}</strong>
+                </div>
+              </div>
             </>
           ) : (
             <>

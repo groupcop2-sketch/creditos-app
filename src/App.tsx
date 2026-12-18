@@ -5,7 +5,9 @@ import { SuperAdminView } from './components/SuperAdminView';
 import { RecaudoView } from './components/recaudo/RecaudoView';
 import { ReporteCreditosView } from './components/reportes/ReporteCreditosView';
 import { UtilitariosView } from './components/utilitarios/UtilitariosView';
-import { BrandMark, shade, SOFTWARE, useBranding } from './branding';
+import { EmpleadosEmpresaPanel } from './components/empresas/EmpleadosEmpresaPanel';
+import { UsuariosEmpresaPanel } from './components/empresas/UsuariosEmpresaPanel';
+import { brandBackdrop, BrandMark, shade, SOFTWARE, useBranding } from './branding';
 const API_URL = import.meta.env.VITE_API_URL || "";
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
@@ -247,28 +249,6 @@ type DireccionFormState = {
   complemento: string;
   barrio: string;
   idCiudad: string;
-};
-
-type EmpleadoFormState = {
-  idTipoIdentificacion: string;
-  identificacion: string;
-  primerNombre: string;
-  segundoNombre: string;
-  primerApellido: string;
-  segundoApellido: string;
-  correo: string;
-  telefono: string;
-  cargo: string;
-  idTipoContrato: string;
-  salario: string;
-  idBanco: string;
-  idTipoCuenta: string;
-  cuentaNomina: string;
-  tieneEmbargos: boolean;
-  idEstadoCivil: string;
-  personasCargo: string;
-  idTipoVivienda: string;
-  fechaIngreso: string;
 };
 
 type SocioFormState = {
@@ -630,28 +610,6 @@ const initialEmpresaForm: EmpresaFormState = {
     barrio: '',
     idCiudad: ''
   }
-};
-
-const initialEmpleadoForm: EmpleadoFormState = {
-  idTipoIdentificacion: '',
-  identificacion: '',
-  primerNombre: '',
-  segundoNombre: '',
-  primerApellido: '',
-  segundoApellido: '',
-  correo: '',
-  telefono: '',
-  cargo: '',
-  idTipoContrato: '',
-  salario: '',
-  idBanco: '',
-  idTipoCuenta: '',
-  cuentaNomina: '',
-  tieneEmbargos: false,
-  idEstadoCivil: '',
-  personasCargo: '0',
-  idTipoVivienda: '',
-  fechaIngreso: ''
 };
 
 const initialSocioForm: SocioFormState = {
@@ -1302,11 +1260,8 @@ function App() {
   const [submoduleForm, setSubmoduleForm] = useState<SubmoduleFormState>(initialSubmoduleForm);
   const [empresaForm, setEmpresaForm] = useState<EmpresaFormState>(initialEmpresaForm);
   const [editingEmpresa, setEditingEmpresa] = useState<EmpresaRow | null>(null);
-  const [empleadoForm, setEmpleadoForm] = useState<EmpleadoFormState>(initialEmpleadoForm);
   const [empresas, setEmpresas] = useState<EmpresaRow[]>([]);
-  const [empleadosEmpresa, setEmpleadosEmpresa] = useState<EmpleadoEmpresaRow[]>([]);
   const [selectedEmpresaId, setSelectedEmpresaId] = useState<number | null>(null);
-  const [bulkEmployeesText, setBulkEmployeesText] = useState('');
   const [empresaTab, setEmpresaTab] = useState<EmpresaTab>('registro');
   const [addressCatalogs, setAddressCatalogs] = useState<AddressCatalogs>({ tiposVia: [], letras: [], ciudades: [] });
   const [employeeCatalogs, setEmployeeCatalogs] = useState<EmployeeCatalogs>({
@@ -1764,15 +1719,6 @@ function App() {
     }
     void reloadCreditoDetalle(selectedCreditoId);
   }, [session, selectedCreditoId]);
-
-  useEffect(() => {
-    if (!session || !selectedEmpresaId) {
-      setEmpleadosEmpresa([]);
-      return;
-    }
-
-    void reloadEmpleadosEmpresa(selectedEmpresaId);
-  }, [session, selectedEmpresaId]);
 
   useEffect(() => {
     if (!session || !selectedSocioId) {
@@ -2382,50 +2328,6 @@ function App() {
     }
   };
 
-  const reloadEmpleadosEmpresa = async (empresaId: number) => {
-    if (!session) return;
-
-    try {
-      const response = await api.listEmpleadosEmpresa(session.token, empresaId);
-      setEmpleadosEmpresa(response);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudieron cargar los empleados');
-    }
-  };
-
-  const parseBulkEmployees = (value: string) => {
-    const [headerLine, ...rows] = value.trim().split(/\r?\n/).filter(Boolean);
-    if (!headerLine) return [];
-
-    const headers = headerLine.split(',').map((header) => header.trim());
-    return rows.map((row) => {
-      const values = row.split(',').map((item) => item.trim());
-      const item = Object.fromEntries(headers.map((header, index) => [header, values[index] ?? '']));
-
-      return {
-        idTipoIdentificacion: item.idTipoIdentificacion ? Number(item.idTipoIdentificacion) : null,
-        identificacion: item.identificacion,
-        primerNombre: item.primerNombre,
-        segundoNombre: item.segundoNombre || null,
-        primerApellido: item.primerApellido || null,
-        segundoApellido: item.segundoApellido || null,
-        correo: item.correo || null,
-        telefono: item.telefono || null,
-        cargo: item.cargo || null,
-        idTipoContrato: item.idTipoContrato ? Number(item.idTipoContrato) : null,
-        salario: item.salario ? Number(item.salario) : null,
-        idBanco: item.idBanco ? Number(item.idBanco) : null,
-        idTipoCuenta: item.idTipoCuenta ? Number(item.idTipoCuenta) : null,
-        cuentaNomina: item.cuentaNomina || null,
-        tieneEmbargos: ['true', '1', 'si', 'si', 's'].includes((item.tieneEmbargos || '').toLowerCase()),
-        idEstadoCivil: item.idEstadoCivil ? Number(item.idEstadoCivil) : null,
-        personasCargo: item.personasCargo ? Number(item.personasCargo) : 0,
-        idTipoVivienda: item.idTipoVivienda ? Number(item.idTipoVivienda) : null,
-        fechaIngreso: item.fechaIngreso || null
-      };
-    });
-  };
-
   const selectedAddressText = (() => {
     const tipoVia = addressCatalogs.tiposVia.find((item) => String(item.id) === empresaForm.direccion.idTipoVia)?.nombre;
     const letraPrincipal = addressCatalogs.letras.find((item) => String(item.id) === empresaForm.direccion.idLetraPrincipal)?.nombre;
@@ -2675,10 +2577,11 @@ function App() {
     setMessage('');
     try {
       const response = await api.login(username, password);
-      const nextSession = { token: response.token, user: response.user };
-      setSession(nextSession);
       localStorage.setItem('creditos.token', response.token);
       localStorage.setItem('creditos.user', JSON.stringify(response.user));
+      // A payroll company login opens its own screen (main.tsx).
+      if (response.user.empresa) return window.location.reload();
+      setSession({ token: response.token, user: response.user });
       setAuthForm({ username: '', password: '' });
     } catch (error) {
       notify(getAuthErrorMessage(error, 'No se pudo iniciar sesión.'), 'error');
@@ -3128,55 +3031,15 @@ function App() {
     }
   };
 
-  const handleCreateEmpleado = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!session || !selectedEmpresaId) return;
-
-    setLoading(true);
-    setMessage('');
-
+  const toggleEmpresaEstado = async (empresa: EmpresaRow) => {
+    if (!session) return;
+    const activo = empresa.estado === 'INACTIVO';
     try {
-      await api.createEmpleadoEmpresa(session.token, selectedEmpresaId, {
-        ...empleadoForm,
-        idTipoIdentificacion: empleadoForm.idTipoIdentificacion ? Number(empleadoForm.idTipoIdentificacion) : null,
-        idTipoContrato: empleadoForm.idTipoContrato ? Number(empleadoForm.idTipoContrato) : null,
-        salario: empleadoForm.salario ? Number(empleadoForm.salario) : null,
-        idBanco: empleadoForm.idBanco ? Number(empleadoForm.idBanco) : null,
-        idTipoCuenta: empleadoForm.idTipoCuenta ? Number(empleadoForm.idTipoCuenta) : null,
-        cuentaNomina: empleadoForm.cuentaNomina || null,
-        tieneEmbargos: empleadoForm.tieneEmbargos,
-        idEstadoCivil: empleadoForm.idEstadoCivil ? Number(empleadoForm.idEstadoCivil) : null,
-        personasCargo: empleadoForm.personasCargo ? Number(empleadoForm.personasCargo) : 0,
-        idTipoVivienda: empleadoForm.idTipoVivienda ? Number(empleadoForm.idTipoVivienda) : null
-      });
-      setEmpleadoForm(initialEmpleadoForm);
-      await reloadEmpleadosEmpresa(selectedEmpresaId);
-      await reloadEmpresasData();
-      setMessage('Empleado guardado correctamente');
+      await api.updateEmpresaEstado(session.token, empresa.id, activo);
+      setEmpresas(await api.listEmpresas(session.token));
+      notify(`${empresa.razonSocial} quedó ${activo ? 'activa' : 'inactiva'}`, 'success');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudo guardar el empleado');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleBulkEmployees = async () => {
-    if (!session || !selectedEmpresaId) return;
-
-    setLoading(true);
-    setMessage('');
-
-    try {
-      const empleados = parseBulkEmployees(bulkEmployeesText);
-      await api.bulkCreateEmpleadosEmpresa(session.token, selectedEmpresaId, empleados);
-      setBulkEmployeesText('');
-      await reloadEmpleadosEmpresa(selectedEmpresaId);
-      await reloadEmpresasData();
-      setMessage(`Carga masiva completada: ${empleados.length} empleados`);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudo realizar la carga masiva');
-    } finally {
-      setLoading(false);
+      notify(error instanceof Error ? error.message : 'No se pudo cambiar el estado de la empresa', 'error');
     }
   };
 
@@ -5648,7 +5511,7 @@ function App() {
   if (!session) {
     return (
       <div className="login-screen">
-        <aside className="login-brand">
+        <aside className="login-brand" style={brandBackdrop(branding)}>
           <div className="login-logo">
             <BrandMark branding={branding} className="login-logo-mark" imgClassName="login-logo-img" />
             <span className="login-logo-text"><strong>{branding.nombreComercial}</strong><small>{SOFTWARE.lema}</small></span>
@@ -5841,7 +5704,7 @@ function App() {
 
         {view === 'dashboard' && (
           <section className="dashboard-view executive-dashboard">
-            <div className="executive-heading">
+            <div className={branding.bannerUrl ? 'executive-heading con-banner' : 'executive-heading'} style={branding.bannerUrl ? brandBackdrop(branding) : undefined}>
               <div>
                 <span className="section-kicker">Panel gerencial</span>
                 <h2>Resumen financiero y comercial</h2>
@@ -6461,6 +6324,9 @@ function App() {
                       {selectedEmpresa && (
                         <button type="button" onClick={() => startEditEmpresa(selectedEmpresa)}>Editar empresa</button>
                       )}
+                      {selectedEmpresa && session?.user.permissions.includes('empresas:create') && (
+                        <button type="button" className="ghost-button" onClick={() => void toggleEmpresaEstado(selectedEmpresa)}>{selectedEmpresa.estado === 'INACTIVO' ? 'Reactivar' : 'Inactivar'}</button>
+                      )}
                     </div>
                   </div>
                   {selectedEmpresa ? (
@@ -6498,6 +6364,9 @@ function App() {
                           <p><strong>Cámara de Comercio:</strong> {selectedEmpresa.camaraNumero ? `${selectedEmpresa.camaraNumero} ${selectedEmpresa.camaraCiudad ? `(${selectedEmpresa.camaraCiudad})` : ''}` : '-'}</p>
                         </div>
                       </div>
+                      {session?.user.permissions.includes('usuarios:create') && (
+                        <UsuariosEmpresaPanel token={session.token} notify={notify} empresaId={selectedEmpresa.id} identificationTypes={identificationTypes} />
+                      )}
                     </div>
                   ) : (
                     <p className="message-line">Selecciona una empresa para ver el detalle.</p>
@@ -6506,148 +6375,19 @@ function App() {
               </section>
             )}
 
-            {empresaTab === 'empleados' && (
-              <section className="surface employees-panel">
-                <div className="surface-title">
-                  <h2>Empleados de la empresa</h2>
-                  <span>{empleadosEmpresa.length} empleados</span>
-                </div>
-                <form className="employee-form" onSubmit={handleCreateEmpleado}>
-                  <FormStepper
-                    steps={[
-                      {
-                        id: 'personal',
-                        title: 'Identificación y nombres',
-                        subtitle: 'Datos personales',
-                        content: (
-                          <div className="form-section">
-                            <h3>Identificación y Datos Personales</h3>
-                            <div className="field-grid four-cols">
-                              <select value={empleadoForm.idTipoIdentificacion} onChange={(event) => setEmpleadoForm((current) => ({ ...current, idTipoIdentificacion: event.target.value }))}>
-                                <option value="">Tipo documento</option>
-                                {identificationTypes.map((type) => (
-                                  <option key={type.id} value={type.id}>{type.sigla} - {type.descripcion}</option>
-                                ))}
-                              </select>
-                              <input value={empleadoForm.identificacion} onChange={(event) => setEmpleadoForm((current) => ({ ...current, identificacion: event.target.value }))} placeholder="Identificacion" />
-                              <input value={empleadoForm.primerNombre} onChange={(event) => setEmpleadoForm((current) => ({ ...current, primerNombre: event.target.value }))} placeholder="Primer nombre" />
-                              <input value={empleadoForm.segundoNombre} onChange={(event) => setEmpleadoForm((current) => ({ ...current, segundoNombre: event.target.value }))} placeholder="Segundo nombre" />
-                              <input value={empleadoForm.primerApellido} onChange={(event) => setEmpleadoForm((current) => ({ ...current, primerApellido: event.target.value }))} placeholder="Primer apellido" />
-                              <input value={empleadoForm.segundoApellido} onChange={(event) => setEmpleadoForm((current) => ({ ...current, segundoApellido: event.target.value }))} placeholder="Segundo apellido" />
-                              <input value={empleadoForm.correo} onChange={(event) => setEmpleadoForm((current) => ({ ...current, correo: event.target.value }))} placeholder="Correo" />
-                              <input value={empleadoForm.telefono} onChange={(event) => setEmpleadoForm((current) => ({ ...current, telefono: event.target.value }))} placeholder="Telefono" />
-                            </div>
-                          </div>
-                        )
-                      },
-                      {
-                        id: 'laboral',
-                        title: 'Información laboral',
-                        subtitle: 'Cargo, contrato y salario',
-                        content: (
-                          <div className="form-section">
-                            <h3>Información Laboral y Contrato</h3>
-                            <div className="field-grid four-cols">
-                              <input value={empleadoForm.cargo} onChange={(event) => setEmpleadoForm((current) => ({ ...current, cargo: event.target.value }))} placeholder="Cargo" />
-                              <select value={empleadoForm.idTipoContrato} onChange={(event) => setEmpleadoForm((current) => ({ ...current, idTipoContrato: event.target.value }))}>
-                                <option value="">Tipo de contrato</option>
-                                {employeeCatalogs.tiposContrato.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-                              </select>
-                              <input value={empleadoForm.salario} onChange={(event) => setEmpleadoForm((current) => ({ ...current, salario: event.target.value }))} placeholder="Salario" />
-                              <input type="date" value={empleadoForm.fechaIngreso} onChange={(event) => setEmpleadoForm((current) => ({ ...current, fechaIngreso: event.target.value }))} />
-                              <label className="inline-check">
-                                <input type="checkbox" checked={empleadoForm.tieneEmbargos} onChange={(event) => setEmpleadoForm((current) => ({ ...current, tieneEmbargos: event.target.checked }))} />
-                                Tiene embargos
-                              </label>
-                            </div>
-                          </div>
-                        )
-                      },
-                      {
-                        id: 'bancaria',
-                        title: 'Banco y hogar',
-                        subtitle: 'Nómina, estado civil y vivienda',
-                        content: (
-                          <div className="form-section">
-                            <h3>Información Bancaria y Estado Civil</h3>
-                            <div className="field-grid four-cols">
-                              <select value={empleadoForm.idBanco} onChange={(event) => setEmpleadoForm((current) => ({ ...current, idBanco: event.target.value }))}>
-                                <option value="">Entidad bancaria</option>
-                                {employeeCatalogs.bancos.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-                              </select>
-                              <select value={empleadoForm.idTipoCuenta} onChange={(event) => setEmpleadoForm((current) => ({ ...current, idTipoCuenta: event.target.value }))}>
-                                <option value="">Tipo de cuenta</option>
-                                {employeeCatalogs.tiposCuenta.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-                              </select>
-                              <input value={empleadoForm.cuentaNomina} onChange={(event) => setEmpleadoForm((current) => ({ ...current, cuentaNomina: event.target.value }))} placeholder="Cuenta de nomina" />
-                              <select value={empleadoForm.idEstadoCivil} onChange={(event) => setEmpleadoForm((current) => ({ ...current, idEstadoCivil: event.target.value }))}>
-                                <option value="">Estado civil</option>
-                                {employeeCatalogs.estadosCivil.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-                              </select>
-                              <input value={empleadoForm.personasCargo} onChange={(event) => setEmpleadoForm((current) => ({ ...current, personasCargo: event.target.value }))} placeholder="Personas a cargo" />
-                              <select value={empleadoForm.idTipoVivienda} onChange={(event) => setEmpleadoForm((current) => ({ ...current, idTipoVivienda: event.target.value }))}>
-                                <option value="">Tipo de vivienda</option>
-                                {employeeCatalogs.tiposVivienda.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-                              </select>
-                            </div>
-                          </div>
-                        )
-                      }
-                    ]}
-                    submitButtonText={loading ? 'Guardando...' : 'Guardar empleado'}
-                    submitButtonDisabled={!selectedEmpresaId || loading}
-                    showSubmitAlways={true}
-                  />
-                </form>
-
-                <div className="bulk-box">
-                  <textarea
-                    value={bulkEmployeesText}
-                    onChange={(event) => setBulkEmployeesText(event.target.value)}
-                    placeholder="idTipoIdentificacion,identificacion,primerNombre,segundoNombre,primerApellido,segundoApellido,correo,telefono,cargo,idTipoContrato,salario,idBanco,idTipoCuenta,cuentaNomina,tieneEmbargos,idEstadoCivil,personasCargo,idTipoVivienda,fechaIngreso"
-                  />
-                  <button type="button" onClick={handleBulkEmployees} disabled={!selectedEmpresaId || !bulkEmployeesText.trim() || loading}>Cargar empleados CSV</button>
-                </div>
-
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Identificacion</th>
-                        <th>Nombre</th>
-                        <th>Correo</th>
-                        <th>Cargo</th>
-                        <th>Contrato</th>
-                        <th>Banco</th>
-                        <th>Cuenta</th>
-                        <th>Embargos</th>
-                        <th>Estado civil</th>
-                        <th>Personas a cargo</th>
-                        <th>Vivienda</th>
-                        <th>Estado</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {empleadosEmpresa.map((empleado) => (
-                        <tr key={empleado.id}>
-                          <td>{empleado.identificacion}</td>
-                          <td>{empleado.nombreCompleto}</td>
-                          <td>{empleado.correo ?? '-'}</td>
-                          <td>{empleado.cargo ?? '-'}</td>
-                          <td>{empleado.tipoContrato ?? '-'}</td>
-                          <td>{empleado.banco ?? '-'}</td>
-                          <td>{empleado.cuentaNomina ?? '-'}</td>
-                          <td>{empleado.tieneEmbargos ? 'Si' : 'No'}</td>
-                          <td>{empleado.estadoCivil ?? '-'}</td>
-                          <td>{empleado.personasCargo ?? 0}</td>
-                          <td>{empleado.tipoVivienda ?? '-'}</td>
-                          <td>{empleado.estado ?? '-'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
+            {empresaTab === 'empleados' && session && (
+              <EmpleadosEmpresaPanel
+                token={session.token}
+                notify={notify}
+                empresas={empresas}
+                empresaId={selectedEmpresaId}
+                onEmpresa={setSelectedEmpresaId}
+                identificationTypes={identificationTypes}
+                catalogs={employeeCatalogs}
+                puedeEditar={session.user.permissions.includes('empresas:employees:create')}
+                puedeCargar={session.user.permissions.includes('empresas:employees:bulk-create')}
+                onChanged={() => void api.listEmpresas(session.token).then(setEmpresas)}
+              />
             )}
           </section>
         )}
@@ -9050,7 +8790,7 @@ function App() {
 
         {view === 'financieras' && session && (
           <section className="surface" style={{ padding: '24px' }}>
-            <FinancierasIntegracionesView token={session.token} notify={notify} />
+            <FinancierasIntegracionesView token={session.token} notify={notify} puedeMarca={['marca:update', 'superadmin:config'].some((p) => session.user.permissions.includes(p))} />
           </section>
         )}
 
