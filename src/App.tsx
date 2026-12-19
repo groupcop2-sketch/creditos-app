@@ -6,6 +6,7 @@ import { RecaudoView } from './components/recaudo/RecaudoView';
 import { ReporteCreditosView } from './components/reportes/ReporteCreditosView';
 import { UtilitariosView } from './components/utilitarios/UtilitariosView';
 import { EmpleadosEmpresaPanel } from './components/empresas/EmpleadosEmpresaPanel';
+import { UsuarioVendedorDrawer } from './components/vendedores/UsuarioVendedorDrawer';
 import { UsuariosEmpresaPanel } from './components/empresas/UsuariosEmpresaPanel';
 import { bannerInternoSrc, brandBackdrop, BrandMark, shade, SOFTWARE, useBranding } from './branding';
 const API_URL = import.meta.env.VITE_API_URL || "";
@@ -1300,6 +1301,7 @@ function App() {
   const [libranzeraForm, setLibranzeraForm] = useState<LibranzeraFormState>(initialLibranzeraForm);
   const [comercialForm, setComercialForm] = useState<ComercialFormState>(initialComercialForm);
   const [selectedComercialId, setSelectedComercialId] = useState<number | null>(null);
+  const [vendedorUsuario, setVendedorUsuario] = useState<ComercialRow | null>(null);
   const [comercialesCatalogs, setComercialesCatalogs] = useState<ComercialesCatalogs>({
     bancos: [],
     tiposCuenta: [],
@@ -2575,8 +2577,8 @@ function App() {
       const response = await api.login(username, password);
       localStorage.setItem('creditos.token', response.token);
       localStorage.setItem('creditos.user', JSON.stringify(response.user));
-      // A payroll company login opens its own screen (main.tsx).
-      if (response.user.empresa) return window.location.reload();
+      // A payroll company or seller login opens its own screen (main.tsx).
+      if (response.user.empresa || response.user.vendedor) return window.location.reload();
       setSession({ token: response.token, user: response.user });
       setAuthForm({ username: '', password: '' });
     } catch (error) {
@@ -7238,6 +7240,13 @@ function App() {
                     <h2>Asesores</h2>
                     <span>{comerciales.length} registros</span>
                   </div>
+                  {vendedorUsuario && session && (
+                    <UsuarioVendedorDrawer token={session.token} vendedor={vendedorUsuario} onClose={() => setVendedorUsuario(null)} onCreado={() => {
+                      setVendedorUsuario(null);
+                      void reloadComercialesData();
+                      notify('Usuario creado. El vendedor entra por la misma dirección de esta aplicación.', 'success');
+                    }} />
+                  )}
                   <div className="table-wrap">
                     <table>
                       <thead>
@@ -7249,6 +7258,7 @@ function App() {
                           <th>Comision</th>
                           <th>Cuenta</th>
                           <th>Estado</th>
+                          <th>Usuario</th>
                           <th>Acciones</th>
                         </tr>
                       </thead>
@@ -7265,6 +7275,8 @@ function App() {
                             <td>{item.tipoComision === 'PORCENTAJE' ? `${item.valorComision ?? 0}%` : formatMoney(item.valorComision)}</td>
                             <td>{item.banco ?? '-'}<br />{item.tipoCuenta ?? ''} {item.numeroCuenta ?? ''}</td>
                             <td><span className={`status-pill small status-${normalizeStatusClass(item.estado)}`}>{item.estado ?? '-'}</span></td>
+                            <td>{item.usuario ?? (session?.user.permissions.includes('usuarios:create')
+                              ? <button type="button" className="ghost tiny" onClick={() => setVendedorUsuario(item)}>Crear usuario</button> : 'Sin usuario')}</td>
                             <td>
                               <div className="row-actions">
                                 <button type="button" className="ghost tiny" onClick={() => handleEditComercial(item)}>Editar</button>

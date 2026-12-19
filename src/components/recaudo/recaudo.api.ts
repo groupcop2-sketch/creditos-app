@@ -135,6 +135,8 @@ export function parseMoney(raw: string): number {
 
 /** Reads a payroll file as text: UTF-8 first, Windows-1252 when Excel saved it in ANSI. */
 export async function leerArchivo(file: File) {
+  if (/\.xls$/i.test(file.name)) throw new Error('Este Excel es de un formato antiguo (.xls). Ábrelo, guárdalo como .xlsx y súbelo de nuevo.');
   const buffer = await file.arrayBuffer();
+  if (/\.xlsx$/i.test(file.name)) return (await import('../../excel')).xlsxATexto(buffer);
   try { return new TextDecoder('utf-8', { fatal: true }).decode(buffer); } catch { return new TextDecoder('windows-1252').decode(buffer); }
 }

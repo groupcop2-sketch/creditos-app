@@ -9310,3 +9310,22 @@ fieldset:disabled .estudio-money {
 @media (max-width: 640px) { .credit-top-bar { height: auto; flex-wrap: wrap; } .credit-top-bar-right { flex: 1 1 100%; min-width: 0; } .credit-top-search { flex: 1 1 0; min-width: 0; width: auto; } }
 @media (max-width: 1000px) { .dir-grid, .marca-grid { grid-template-columns: minmax(0, 1fr); } .dir-filas { max-height: 320px; } }
 @media (max-width: 560px) { .marca-archivos, .marca-previews { grid-template-columns: minmax(0, 1fr); } }
+
+/* Seller login */
+.vend-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.vend-filtros button { min-height: 36px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-main); font-size: 13.5px; font-weight: 500; box-shadow: none; }
+.vend-filtros button[aria-pressed="true"] { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.vend-buscar { display: flex; gap: 10px; }
+.vend-buscar input { flex: 1; min-width: 0; }
+.vend-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.vend-lista li { align-content: start; gap: 10px; }
+.vend-lista small { color: var(--text-muted); font-size: 12.5px; }
+.vend-cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.vend-lista dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.vend-lista dt { font-size: 12px; color: var(--text-muted); }
+.vend-lista dd { margin: 0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vend-etapa { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: 13.5px; border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+.vend-etapa progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 99px; overflow: hidden; background: var(--border-color); }
+.vend-etapa progress::-webkit-progress-bar { background: var(--border-color); }
+.vend-etapa progress::-webkit-progress-value { background: var(--color-gold); }
+.vend-etapa progress::-moz-progress-bar { background: var(--color-gold); }

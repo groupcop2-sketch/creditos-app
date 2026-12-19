@@ -33,8 +33,7 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
 
   const elegirArchivo = async (file: File | undefined) => {
     if (!file) return;
-    if (/\.xlsx?$/i.test(file.name)) { ctx.notify('Guarda el Excel como CSV (Archivo → Guardar como → CSV) y súbelo de nuevo.', 'warning'); return; }
-    setTexto(await leerArchivo(file));
+    try { setTexto(await leerArchivo(file)); } catch (e) { ctx.notify(errorMsg(e, 'No se pudo leer el archivo'), 'error'); return; }
     setNombreArchivo(file.name);
     setConc(null);
     setReporte(null);
@@ -135,7 +134,7 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
           <>
             <div className="rec-form-grid">
               <label className="rec-field rec-file" htmlFor="carga-archivo">
-                <span>Archivo de la empresa (CSV o TXT)</span>
+                <span>Archivo de la empresa (Excel, CSV o TXT)</span>
                 <span className="rec-btn"><FileUp size={15} aria-hidden="true" /> {nombreArchivo || 'Elegir archivo'}</span>
                 <input id="carga-archivo" type="file" accept=".csv,.txt,text/csv,text/plain,.xls,.xlsx" onChange={(e) => { void elegirArchivo(e.target.files?.[0]); e.target.value = ''; }} />
               </label>
@@ -309,11 +308,11 @@ export const FormatosTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
   });
   const elegirArchivo = async (file: File | undefined) => {
     if (!file) return;
-    if (/\.xlsx?$/i.test(file.name)) { ctx.notify('Guarda el Excel como CSV y súbelo de nuevo.', 'warning'); return; }
-    const t = await leerArchivo(file);
+    let t: string;
+    try { t = await leerArchivo(file); } catch (e) { ctx.notify(errorMsg(e, 'No se pudo leer el archivo'), 'error'); return; }
     setTexto(t);
     const first = t.split(/\r?\n/)[0] ?? '';
-    setSeparador(first.includes(';') ? ';' : first.includes('\t') ? 'tab' : first.includes('|') ? '|' : ',');
+    setSeparador(first.includes(';') || /\.xlsx$/i.test(file.name) ? ';' : first.includes('\t') ? 'tab' : first.includes('|') ? '|' : ',');
     setPrueba(null);
   };
   const probar = async () => {
@@ -356,7 +355,7 @@ export const FormatosTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
         <label className="rec-field" htmlFor="fmt-texto"><span>Contenido (puedes pegarlo aquí)</span>
           <textarea id="fmt-texto" spellCheck={false} value={texto} onChange={(e) => { setTexto(e.target.value); setPrueba(null); }} placeholder="CEDULA;NOMBRE;VALOR DESCONTADO;NOVEDAD" />
         </label>
-        <p className="rec-hint">Excel (.xlsx): guárdalo como CSV antes de subirlo.</p>
+        <p className="rec-hint">Si es un Excel (.xlsx), se lee la primera hoja.</p>
       </section>
 
       <div className="rec-stack">

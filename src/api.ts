@@ -17,6 +17,8 @@ export type SecurityUser = {
   permissions: string[];
   /** Login of a payroll company: only reports payments. */
   empresa?: { id: number; nombre: string } | null;
+  /** Login of a seller: only sees the state of their credits. */
+  vendedor?: { id: number; nombre: string } | null;
 };
 
 export type UsuarioEmpresaRow = { id: number; nombre: string; usuario: string; correo: string; estado: string | null };
@@ -508,6 +510,8 @@ export type ComercialRow = {
   tipoCuenta: string | null;
   numeroCuenta: string | null;
   estado: string | null;
+  /** Login of the seller, when it has one */
+  usuario: string | null;
 };
 
 export type ComercialesCatalogs = {
@@ -1744,6 +1748,8 @@ export const api = {
   listComerciales: (token: string) => request<ComercialRow[]>('/api/v1/comerciales/vendedores', {}, token),
   createComercial: (token: string, body: unknown) => request<ComercialRow>('/api/v1/comerciales/vendedores', { method: 'POST', body: JSON.stringify(body) }, token),
   updateComercial: (token: string, id: number, body: unknown) => request<ComercialRow>(`/api/v1/comerciales/vendedores/${id}`, { method: 'PATCH', body: JSON.stringify(body) }, token),
+  createUsuarioVendedor: (token: string, id: number, body: { nombreUsuario: string; contrasena: string }) =>
+    request<{ id: number; usuario: string }>(`/api/v1/comerciales/vendedores/${id}/usuario`, { method: 'POST', body: JSON.stringify(body) }, token),
   updateComercialEstado: (token: string, id: number, activo: boolean) =>
     request<ComercialRow>(`/api/v1/comerciales/vendedores/${id}/estado`, { method: 'PATCH', body: JSON.stringify({ activo }) }, token),
   listProductosCreditoCatalogs: (token: string) => request<ProductosCreditoCatalogs>('/api/v1/productos-creditos/catalogos', {}, token),

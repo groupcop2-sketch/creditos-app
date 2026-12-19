@@ -123,7 +123,6 @@ export const EmpleadosEmpresaPanel: React.FC<Props> = ({ token, notify, empresas
 
   const cargarArchivo = async (file: File | undefined) => {
     if (!file || !empresaId) return;
-    if (/\.xlsx?$/i.test(file.name)) return notify('Guarda el Excel como CSV (Archivo → Guardar como → CSV) y súbelo de nuevo.', 'warning');
     setBusy(true);
     try {
       const filas = parseCsv(await leerArchivo(file));
@@ -160,8 +159,8 @@ export const EmpleadosEmpresaPanel: React.FC<Props> = ({ token, notify, empresas
             <>
               <button type="button" className="rec-btn link" onClick={() => descargar(new Blob(['\uFEFF' + PLANTILLA + '\r\n'], { type: 'text/csv' }), 'plantilla-empleados.csv')}><Download size={15} aria-hidden="true" /> Plantilla CSV</button>
               <label className="rec-file">
-                <span className="rec-btn"><FileUp size={15} aria-hidden="true" /> Cargar CSV</span>
-                <input type="file" aria-label="Cargar empleados desde un CSV" accept=".csv,text/csv,.xls,.xlsx" disabled={!empresaId || busy} onChange={(e) => { void cargarArchivo(e.target.files?.[0]); e.target.value = ''; }} />
+                <span className="rec-btn"><FileUp size={15} aria-hidden="true" /> Cargar Excel o CSV</span>
+                <input type="file" aria-label="Cargar empleados desde un Excel o CSV" accept=".csv,text/csv,.xls,.xlsx" disabled={!empresaId || busy} onChange={(e) => { void cargarArchivo(e.target.files?.[0]); e.target.value = ''; }} />
               </label>
             </>
           )}
