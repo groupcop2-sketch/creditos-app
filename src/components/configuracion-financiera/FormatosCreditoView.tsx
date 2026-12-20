@@ -200,7 +200,7 @@ export const FormatosCreditoView: React.FC<Props> = ({ token, notify, onFormatSe
         <div className="module-actions">
           <button type="button" className="btn-primary-action" onClick={openCreateModal}>
             <Plus size={16} />
-            <span>CREAR</span>
+            <span>Nuevo formato</span>
           </button>
         </div>
       </div>
@@ -214,7 +214,7 @@ export const FormatosCreditoView: React.FC<Props> = ({ token, notify, onFormatSe
             onClick={() => setDensity((d) => (d === 'normal' ? 'compact' : d === 'compact' ? 'spacious' : 'normal'))}
           >
             <SlidersHorizontal size={15} />
-            <span>DENSIDAD: {density.toUpperCase()}</span>
+            <span>Densidad: {{ normal: 'normal', compact: 'compacta', spacious: 'amplia' }[density]}</span>
           </button>
           <div className="toolbar-badge">{filteredFormatos.length} formatos</div>
         </div>

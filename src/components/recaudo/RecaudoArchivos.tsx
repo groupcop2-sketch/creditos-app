@@ -2,14 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { FileUp, Plus, Upload } from 'lucide-react';
 import { api } from '../../api';
 import { ESTADO, fecha, leerArchivo, money, parseMoney, recaudoApi, RESULTADO, type Campo, type Conciliacion, type Lote, type Plantilla, type ReporteEmpresa } from './recaudo.api';
-import { EmpresaSelect, errorMsg, MotivoBox, Pill, REPORTE, type Ctx } from './recaudo.shared';
+import { EmpresaSelect, errorMsg, filaElegida, MotivoBox, Pill, REPORTE, type Ctx } from './recaudo.shared';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 /* ---------- Cargar pagos ---------- */
 export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
   const empresas = ctx.resumen?.empresas ?? [];
-  const sel = empresas.find((e) => e.id === ctx.empresaId) ?? empresas[0] ?? null;
+  const sel = filaElegida(ctx);
   const [texto, setTexto] = useState('');
   const [nombreArchivo, setNombreArchivo] = useState('');
   const [fechaGiro, setFechaGiro] = useState(hoy());
@@ -24,7 +24,7 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
 
   const cargarLotes = () => recaudoApi.lotes(ctx.token, ctx.periodo).then(setLotes).catch(() => setLotes([]));
   useEffect(() => { void cargarLotes(); }, [ctx.token, ctx.periodo]);
-  useEffect(() => { setConc(null); setReporte(null); setTexto(''); setNombreArchivo(''); setValorGirado(''); }, [sel?.id, ctx.periodo]);
+  useEffect(() => { setConc(null); setReporte(null); setTexto(''); setNombreArchivo(''); setValorGirado(''); }, [sel?.id, sel?.lineaId, ctx.periodo]);
 
   const giro = parseMoney(valorGirado);
   const cuadra = conc != null && Number.isFinite(giro) && Math.round(giro * 100) === Math.round(conc.totales.totalArchivo * 100);
@@ -58,7 +58,7 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
     if (!sel) return;
     setBusy(true);
     try {
-      const c = await recaudoApi.conciliar(ctx.token, { empresaId: sel.id, periodo: ctx.periodo, texto });
+      const c = await recaudoApi.conciliar(ctx.token, { empresaId: sel.id, lineaId: sel.lineaId, periodo: ctx.periodo, texto });
       setConc(c);
       if (!valorGirado) setValorGirado(String(c.totales.totalArchivo));
     } catch (e) { ctx.notify(errorMsg(e, 'No se pudo leer el archivo'), 'error'); }
@@ -70,7 +70,7 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
     try {
       const lote = reporte
         ? await recaudoApi.aplicarReporte(ctx.token, reporte.id, { fechaGiro, valorGirado: giro })
-        : await recaudoApi.aplicar(ctx.token, { empresaId: sel.id, periodo: ctx.periodo, texto, nombreArchivo, fechaGiro, valorGirado: giro });
+        : await recaudoApi.aplicar(ctx.token, { empresaId: sel.id, lineaId: sel.lineaId, periodo: ctx.periodo, texto, nombreArchivo, fechaGiro, valorGirado: giro });
       ctx.notify(`${lote.codigo}: ${lote.pagos} pagos aplicados por ${money(lote.totalAplicado)}`, 'success');
       setConc(null); setReporte(null); setTexto(''); setNombreArchivo(''); setValorGirado('');
       await Promise.all([ctx.recargar(), cargarLotes()]);
@@ -120,13 +120,13 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
       )}
       {!reporte && <section className="rec-panel">
         <div className="rec-form-grid">
-          <EmpresaSelect id="carga-empresa" value={sel?.id ?? null} onChange={(id) => ctx.setEmpresaId(id)} empresas={empresas.map((e) => ({ id: e.id, nombre: e.nombre, extra: e.tienePlantilla ? undefined : 'sin formato' }))} />
+          <EmpresaSelect id="carga-empresa" value={sel} onChange={ctx.elegir} empresas={empresas.map((e) => ({ ...e, extra: e.tienePlantilla ? undefined : 'sin formato' }))} />
           <div className="rec-field"><span>Cuenta de cobro</span><strong className="rec-static">{sel?.cuenta ? `${sel.cuenta.consecutivo} · ${money(sel.cuenta.total)}` : 'Sin generar'}</strong></div>
           {sel?.cuenta && <div className="rec-field"><span>Estado</span><span className="rec-static"><Pill tone={ESTADO[sel.cuenta.estado][1]}>{ESTADO[sel.cuenta.estado][0]}</Pill></span></div>}
         </div>
         {!sel?.cuenta ? (
           <div className="rec-callout warn">Primero genera la cuenta de cobro de esta empresa: el archivo se concilia contra ella.
-            <div><button type="button" className="rec-btn" onClick={() => ctx.ir('cobro', sel?.id)}>Ir a la cuenta de cobro</button></div></div>
+            <div><button type="button" className="rec-btn" onClick={() => ctx.ir('cobro', sel?.id, sel?.lineaId)}>Ir a la cuenta de cobro</button></div></div>
         ) : !sel.tienePlantilla ? (
           <div className="rec-callout warn">{sel.nombre} todavía no tiene formato de archivo. Se configura una sola vez con un archivo de ejemplo.
             {ctx.puede('recaudo:config') && <div><button type="button" className="rec-btn" onClick={() => ctx.ir('formatos', sel.id)}>Configurar formato</button></div>}</div>
@@ -339,7 +339,7 @@ export const FormatosTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
     <div className="rec-two">
       <section className="rec-panel">
         <div className="rec-actions"><h2 className="rec-spacer">1. Archivo de ejemplo</h2><Pill tone={guardada ? 'good' : 'warn'}>{guardada ? 'Formato guardado' : 'Sin formato'}</Pill></div>
-        <EmpresaSelect id="fmt-empresa" value={empresaId} onChange={(id) => ctx.setEmpresaId(id)} empresas={empresas} />
+        <EmpresaSelect id="fmt-empresa" value={empresaId ? { id: empresaId } : null} onChange={ctx.elegir} empresas={empresas} />
         <div className="rec-form-grid">
           <label className="rec-field" htmlFor="fmt-sep"><span>Separador</span>
             <select id="fmt-sep" value={separador} onChange={(e) => { setSeparador(e.target.value); setPrueba(null); }}>

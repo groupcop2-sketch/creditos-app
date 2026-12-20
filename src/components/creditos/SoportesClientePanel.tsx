@@ -19,7 +19,7 @@ const TIPO_LABEL: Record<SoporteClienteRow['tipo'], string> = {
   CERTIFICADO_BANCARIO: 'Certificado bancario'
 };
 
-const MODALIDAD_LABEL = { EFECTIVO: 'Efectivo', COMPRA_CARTERA: 'Compra de cartera', MIXTO: 'Mixto (efectivo + compra de cartera)' };
+const MODALIDAD_LABEL = { EFECTIVO: 'Consignación', COMPRA_CARTERA: 'Compra de cartera', MIXTO: 'Mixto (consignación + compra de cartera)' };
 
 export const SoportesClientePanel: React.FC<Props> = ({ token, creditoId, readOnly = false, formatMoney, onPendientesChange }) => {
   const [data, setData] = useState<SoportesClienteResponse | null>(null);
@@ -83,7 +83,7 @@ export const SoportesClientePanel: React.FC<Props> = ({ token, creditoId, readOn
       <div className="soportes-modalidad">
         <div><span>Modalidad</span><strong>{MODALIDAD_LABEL[data.modalidad]}</strong></div>
         {data.modalidad !== 'EFECTIVO' && <div><span>Compra de cartera</span><strong>{formatMoney(data.valorCompraCartera)}</strong></div>}
-        {data.modalidad !== 'COMPRA_CARTERA' && <div><span>Efectivo al cliente</span><strong>{formatMoney(data.valorEfectivo)}</strong></div>}
+        {data.modalidad !== 'COMPRA_CARTERA' && <div><span>Consignación al cliente</span><strong>{formatMoney(data.valorEfectivo)}</strong></div>}
       </div>
 
       {data.soportes.length === 0 && data.faltantes.length === 0 ? (

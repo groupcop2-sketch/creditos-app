@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { KeyRound, Plus, Search, X } from 'lucide-react';
 import type { PermissionRow } from '../api';
-import { GRUPOS, norm } from './RolePermissionsEditor';
+import { agruparPermisos, norm } from './RolePermissionsEditor';
 
 type Props = {
   permissions: PermissionRow[];
@@ -14,16 +14,7 @@ export const PermissionsCatalog: React.FC<Props> = ({ permissions, createForm })
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
 
-  const grupos = useMemo(() => {
-    const usados = new Set<number>();
-    return GRUPOS.map((g) => {
-      const items = permissions
-        .filter((p) => !usados.has(p.id) && g.match(p.nombre))
-        .sort((a, b) => a.nombre.localeCompare(b.nombre));
-      items.forEach((p) => usados.add(p.id));
-      return { ...g, items };
-    }).filter((g) => g.items.length);
-  }, [permissions]);
+  const grupos = useMemo(() => agruparPermisos(permissions), [permissions]);
 
   const q = norm(query.trim());
   const visibles = grupos

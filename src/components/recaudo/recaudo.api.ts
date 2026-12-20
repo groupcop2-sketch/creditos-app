@@ -5,7 +5,7 @@ export type Resultado = 'COMPLETO' | 'PARCIAL' | 'EXCEDENTE' | 'NOVEDAD' | 'CERO
 export type Campo = 'identificacion' | 'valor' | 'credito' | 'nombre' | 'novedad' | 'periodo' | 'fecha' | '';
 
 export type CuentaCobro = {
-  id: number; consecutivo: string; empresaId: number; periodo: string; fechaEmision: string; fechaPagoNomina: string; fechaLimiteGiro: string;
+  id: number; consecutivo: string; empresaId: number; lineaId: number; linea?: string | null; periodo: string; fechaEmision: string; fechaPagoNomina: string; fechaLimiteGiro: string;
   total: number; recibido: number; estado: EstadoCuenta; idCuentaEgreso: number | null; envios: number; fechaUltimoEnvio: string | null; correoUltimoEnvio: string | null;
 };
 export type DetalleCobro = {
@@ -18,8 +18,9 @@ export type CuentaCobroDetalle = CuentaCobro & {
   cuentaGiro: { banco: string; tipo: string; numero: string; titular: string | null } | null;
   detalle: DetalleCobro[];
 };
+/** One row per company and business line. */
 export type EmpresaPeriodo = {
-  id: number; nombre: string; nit: string | null; correo: string | null; tienePlantilla: boolean; creditos: number; cobrado: number; recibido: number;
+  id: number; lineaId: number; linea: string; nombre: string; nit: string | null; correo: string | null; tienePlantilla: boolean; creditos: number; cobrado: number; recibido: number;
   fechaPagoNomina: string; fechaLimiteGiro: string; cuenta: CuentaCobro | null; estado: EstadoCuenta;
 };
 export type ResumenPeriodo = { periodo: string; nombre: string; cierre: { estado: string; fecha: string } | null; empresas: EmpresaPeriodo[] };
@@ -46,9 +47,9 @@ export type EstadoCierre = {
   periodo: string; nombre: string; siguiente: string;
   cierre: { estado: 'CERRADO' | 'REABIERTO'; fecha: string; motivoReapertura: string | null } | null;
   chequeos: {
-    sinCuenta: Array<{ id: number; nombre: string }>;
-    sinEnviar: Array<{ id: number; empresaId: number; nombre: string; consecutivo: string }>;
-    sinPago: Array<{ id: number; empresaId: number; nombre: string; consecutivo: string }>;
+    sinCuenta: Array<{ id: number; lineaId: number; nombre: string }>;
+    sinEnviar: Array<{ id: number; empresaId: number; lineaId: number; nombre: string; consecutivo: string }>;
+    sinPago: Array<{ id: number; empresaId: number; lineaId: number; nombre: string; consecutivo: string }>;
     revision: Array<{ id: number; lote: string; identificacion: string; nombre: string | null; valor: number; detalle: string | null; empresa: string }>;
     novedadesPendientes: number; novedadesTotal: number;
     sinVencer: Array<{ nombre: string; fechaLimiteGiro: string }>;
@@ -73,9 +74,9 @@ async function blob(token: string, path: string) {
 
 export const recaudoApi = {
   periodo: (t: string, periodo: string) => request<ResumenPeriodo>(`${R}/periodos/${periodo}`, {}, t),
-  vistaPrevia: (t: string, empresaId: number, periodo: string) =>
-    request<{ fechaPagoNomina: string; fechaLimiteGiro: string; detalle: DetalleCobro[]; total: number }>(`${R}/cuentas-cobro/vista-previa?empresaId=${empresaId}&periodo=${periodo}`, {}, t),
-  generarCuenta: (t: string, body: { empresaId: number; periodo: string; fechaPagoNomina?: string | null; idCuentaEgreso?: number | null }) =>
+  vistaPrevia: (t: string, empresaId: number, lineaId: number, periodo: string) =>
+    request<{ fechaPagoNomina: string; fechaLimiteGiro: string; detalle: DetalleCobro[]; total: number }>(`${R}/cuentas-cobro/vista-previa?empresaId=${empresaId}&lineaId=${lineaId}&periodo=${periodo}`, {}, t),
+  generarCuenta: (t: string, body: { empresaId: number; lineaId: number; periodo: string; fechaPagoNomina?: string | null; idCuentaEgreso?: number | null }) =>
     request<CuentaCobroDetalle>(`${R}/cuentas-cobro`, json(body), t),
   cuenta: (t: string, id: number) => request<CuentaCobroDetalle>(`${R}/cuentas-cobro/${id}`, {}, t),
   pdf: (t: string, id: number) => blob(t, `/cuentas-cobro/${id}/pdf`),
@@ -87,8 +88,8 @@ export const recaudoApi = {
   guardarPlantilla: (t: string, empresaId: number, p: Plantilla) => request<Plantilla>(`${R}/plantillas/${empresaId}`, { method: 'PUT', body: JSON.stringify(p) }, t),
   probarPlantilla: (t: string, plantilla: Plantilla, texto: string) =>
     request<{ error: string | null; encabezados: string[]; filas: number; errores: Array<{ fila: number; motivo: string }>; totalErrores: number }>(`${R}/plantillas/probar`, json({ plantilla, texto }), t),
-  conciliar: (t: string, body: { empresaId: number; periodo: string; texto: string }) => request<Conciliacion>(`${R}/lotes/conciliar`, json(body), t),
-  aplicar: (t: string, body: { empresaId: number; periodo: string; texto: string; nombreArchivo?: string | null; fechaGiro: string; valorGirado: number }) =>
+  conciliar: (t: string, body: { empresaId: number; lineaId: number; periodo: string; texto: string }) => request<Conciliacion>(`${R}/lotes/conciliar`, json(body), t),
+  aplicar: (t: string, body: { empresaId: number; lineaId: number; periodo: string; texto: string; nombreArchivo?: string | null; fechaGiro: string; valorGirado: number }) =>
     request<Lote>(`${R}/lotes`, json(body), t),
   reportes: (t: string, periodo: string) => request<ReporteEmpresa[]>(`${R}/reportes?periodo=${periodo}`, {}, t),
   conciliarReporte: (t: string, id: number) => request<Conciliacion>(`${R}/reportes/${id}/conciliar`, json(), t),

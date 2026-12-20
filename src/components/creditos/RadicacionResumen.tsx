@@ -10,7 +10,7 @@ type Props = {
   formatDateTime: (val?: string | null) => string;
 };
 
-const MODALIDAD_LABEL = { EFECTIVO: 'Efectivo', COMPRA_CARTERA: 'Compra de cartera', MIXTO: 'Mixto (efectivo + compra de cartera)' };
+const MODALIDAD_LABEL = { EFECTIVO: 'Consignación', COMPRA_CARTERA: 'Compra de cartera', MIXTO: 'Mixto (consignación + compra de cartera)' };
 
 const show = (value: string | number | null | undefined) => (value == null || value === '' ? '—' : String(value));
 const yesNo = (value: boolean | null | undefined) => (value == null ? '—' : value ? 'Sí' : 'No');
@@ -45,7 +45,7 @@ export const RadicacionResumen: React.FC<Props> = ({ token, credito, expediente,
           <Row label="Cuota estimada" value={credito.cuotaEstimada != null ? formatMoney(credito.cuotaEstimada) : '—'} />
           <Row label="Modalidad" value={modalidad ? MODALIDAD_LABEL[modalidad.modalidad] : '—'} />
           {modalidad && modalidad.modalidad !== 'EFECTIVO' && <Row label="Compra de cartera" value={formatMoney(modalidad.valorCompraCartera)} />}
-          {modalidad && modalidad.modalidad !== 'COMPRA_CARTERA' && <Row label="Efectivo al cliente" value={formatMoney(modalidad.valorEfectivo)} />}
+          {modalidad && modalidad.modalidad !== 'COMPRA_CARTERA' && <Row label="Consignación al cliente" value={formatMoney(modalidad.valorEfectivo)} />}
           <Row label="Asesor / comercial" value={show(credito.comercial)} />
           <Row label="Fecha de radicación" value={formatDateTime(credito.fechaRadicacion)} />
         </dl>

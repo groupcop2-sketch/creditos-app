@@ -178,7 +178,7 @@ export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
             onClick={() => setShowEndpointTools(!showEndpointTools)}
           >
             <Globe size={16} />
-            <span>DATOS.GOV.CO</span>
+            <span>Datos.gov.co</span>
           </button>
           <button
             type="button"
@@ -197,7 +197,7 @@ export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
             }}
           >
             <Plus size={16} />
-            <span>CREAR</span>
+            <span>Nueva tasa</span>
           </button>
         </div>
       </div>
@@ -295,7 +295,7 @@ export const TasasInteresView: React.FC<Props> = ({ token, notify }) => {
             onClick={() => setDensity((d) => (d === 'normal' ? 'compact' : d === 'compact' ? 'spacious' : 'normal'))}
           >
             <SlidersHorizontal size={15} />
-            <span>DENSIDAD: {density.toUpperCase()}</span>
+            <span>Densidad: {{ normal: 'normal', compact: 'compacta', spacious: 'amplia' }[density]}</span>
           </button>
           <div className="toolbar-badge">{filteredTasas.length} registros</div>
         </div>

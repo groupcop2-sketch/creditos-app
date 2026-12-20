@@ -167,7 +167,7 @@ export const EmpleadosEmpresaPanel: React.FC<Props> = ({ token, notify, empresas
           {puedeEditar && <button type="button" className="rec-btn primary" disabled={!empresaId} onClick={() => abrir('nuevo')}><Plus size={15} aria-hidden="true" /> Nuevo empleado</button>}
         </div>
         <div className="rec-form-grid">
-          <EmpresaSelect id="empleados-empresa" value={empresaId} onChange={onEmpresa} empresas={empresas.map((e) => ({ id: e.id, nombre: e.razonSocial }))} />
+          <EmpresaSelect id="empleados-empresa" value={empresaId ? { id: empresaId } : null} onChange={onEmpresa} empresas={empresas.map((e) => ({ id: e.id, nombre: e.razonSocial }))} />
           <label className="rec-field"><span>Buscar</span><input type="search" placeholder="Nombre, identificación o cargo" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} /></label>
           <label className="rec-field"><span>Estado</span>
             <select value={estado} onChange={(e) => setEstado(e.target.value as typeof estado)}>

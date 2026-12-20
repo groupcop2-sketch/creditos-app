@@ -3,7 +3,7 @@ import { FileDown, FileText, Mail, Receipt, Send } from 'lucide-react';
 import { api, type CuentaEgresoRow } from '../../api';
 import { openDocument } from '../DocumentViewer';
 import { ESTADO, fecha, money, nombrePeriodo, recaudoApi, type CuentaCobroDetalle, type DetalleCobro, type ReporteEmpresa, type ResumenPeriodo } from './recaudo.api';
-import { descargar, EmpresaSelect, errorMsg, MotivoBox, periodos, Pill, TablaDetalle, type Ctx, type Notify, type Tab } from './recaudo.shared';
+import { descargar, EmpresaSelect, errorMsg, filaElegida, MotivoBox, periodos, Pill, TablaDetalle, type Ctx, type Notify, type Tab } from './recaudo.shared';
 import { CargaTab, FormatosTab } from './RecaudoArchivos';
 import { CierreTab } from './RecaudoCierre';
 
@@ -23,7 +23,8 @@ export const RecaudoView: React.FC<{ token: string; notify: Notify; permisos: st
   const [periodo, setPeriodo] = useState(periodoActual());
   const [resumen, setResumen] = useState<ResumenPeriodo | null>(null);
   const [reportes, setReportes] = useState<ReporteEmpresa[]>([]);
-  const [empresaId, setEmpresaId] = useState<number | null>(null);
+  const [elegida, setElegida] = useState<{ empresaId: number | null; lineaId: number | null }>({ empresaId: null, lineaId: null });
+  const elegir = (empresaId: number, lineaId?: number | null) => setElegida({ empresaId, lineaId: lineaId ?? null });
   const [error, setError] = useState('');
 
   const recargar = useCallback(async () => {
@@ -37,9 +38,9 @@ export const RecaudoView: React.FC<{ token: string; notify: Notify; permisos: st
 
   const puede = (p: string) => permisos.includes(p);
   const ctx: Ctx = {
-    token, notify, periodo, resumen, reportes, recargar, empresaId, setEmpresaId, puede,
+    token, notify, periodo, resumen, reportes, recargar, ...elegida, elegir, puede,
     cerrado: resumen?.cierre?.estado === 'CERRADO',
-    ir: (t, id) => { if (id) setEmpresaId(id); setTab(t); window.scrollTo(0, 0); }
+    ir: (t, id, lineaId) => { if (id) elegir(id, lineaId); setTab(t); window.scrollTo(0, 0); }
   };
   const porRevisar = reportes.filter((r) => r.estado === 'ENVIADO').length;
   const visibles = TABS.filter(([, , p]) => puede(p));
@@ -88,7 +89,7 @@ const ResumenTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
   return (
     <>
       <div className="rec-kpis">
-        <div className="rec-kpi"><span>Total por cobrar</span><strong>{money(total)}</strong><small>{r.empresas.reduce((s, e) => s + e.creditos, 0)} créditos en {r.empresas.length} empresas</small></div>
+        <div className="rec-kpi"><span>Total por cobrar</span><strong>{money(total)}</strong><small>{r.empresas.reduce((s, e) => s + e.creditos, 0)} créditos en {new Set(r.empresas.map((e) => e.id)).size} empresas</small></div>
         <div className="rec-kpi"><span>Recaudado y aplicado</span><strong>{money(rec)}</strong><div className="rec-bar" role="img" aria-label={`${pct} % recaudado`}><i style={{ width: `${pct}%` }} /></div><small>{pct} % del cobro</small></div>
         <div className="rec-kpi"><span>Por recaudar</span><strong>{money(total - rec)}</strong><small>incluye diferencias por reclamar</small></div>
         <div className="rec-kpi"><span>Empresas sin conciliar</span><strong>{pendientes.length}</strong><small>{proximo ? `próximo límite de giro ${fecha(proximo)}` : 'todo conciliado'}</small></div>
@@ -100,11 +101,12 @@ const ResumenTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
         ) : (
           <div className="rec-tscroll">
             <table className="rec-table">
-              <thead><tr><th>Empresa</th><th className="num">Créditos</th><th className="num">Cobrado</th><th className="num">Recibido</th><th className="num">Diferencia</th><th>Límite de giro</th><th>Estado</th><th /></tr></thead>
+              <thead><tr><th>Empresa</th><th>Línea</th><th className="num">Créditos</th><th className="num">Cobrado</th><th className="num">Recibido</th><th className="num">Diferencia</th><th>Límite de giro</th><th>Estado</th><th /></tr></thead>
               <tbody>
                 {r.empresas.map((e) => (
-                  <tr key={e.id}>
+                  <tr key={`${e.id}-${e.lineaId}`}>
                     <td><strong>{e.nombre}</strong><small>{e.cuenta ? e.cuenta.consecutivo : 'Sin cuenta de cobro'}{e.nit ? ` · NIT ${e.nit}` : ''}</small></td>
+                    <td>{e.linea}</td>
                     <td className="num">{e.creditos}</td>
                     <td className="num">{money(e.cobrado)}</td>
                     <td className="num">{money(e.recibido)}</td>
@@ -112,8 +114,8 @@ const ResumenTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
                     <td>{fecha(e.fechaLimiteGiro)}<small>nómina {fecha(e.fechaPagoNomina)}</small></td>
                     <td><Pill tone={ESTADO[e.estado][1]}>{ESTADO[e.estado][0]}</Pill></td>
                     <td><div className="rec-row-actions">
-                      <button type="button" className="rec-btn link" onClick={() => ctx.ir('cobro', e.id)}>Cuenta de cobro</button>
-                      {ctx.puede('recaudo:aplicar') && <button type="button" className="rec-btn link" onClick={() => ctx.ir('carga', e.id)}>Cargar pago</button>}
+                      <button type="button" className="rec-btn link" onClick={() => ctx.ir('cobro', e.id, e.lineaId)}>Cuenta de cobro</button>
+                      {ctx.puede('recaudo:aplicar') && <button type="button" className="rec-btn link" onClick={() => ctx.ir('carga', e.id, e.lineaId)}>Cargar pago</button>}
                     </div></td>
                   </tr>
                 ))}
@@ -129,7 +131,7 @@ const ResumenTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
 /* ---------- Cuentas de cobro ---------- */
 const CobroTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
   const empresas = ctx.resumen?.empresas ?? [];
-  const sel = empresas.find((e) => e.id === ctx.empresaId) ?? empresas[0] ?? null;
+  const sel = filaElegida(ctx);
   const [cuenta, setCuenta] = useState<CuentaCobroDetalle | null>(null);
   const [preview, setPreview] = useState<{ fechaPagoNomina: string; fechaLimiteGiro: string; detalle: DetalleCobro[]; total: number } | null>(null);
   const [cuentas, setCuentas] = useState<CuentaEgresoRow[]>([]);
@@ -143,8 +145,8 @@ const CobroTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
     setCuenta(null); setPreview(null); setAnulando(false);
     if (!sel) return;
     if (sel.cuenta) recaudoApi.cuenta(ctx.token, sel.cuenta.id).then(setCuenta).catch((e) => ctx.notify(errorMsg(e, 'No se pudo cargar la cuenta de cobro'), 'error'));
-    else recaudoApi.vistaPrevia(ctx.token, sel.id, ctx.periodo).then((p) => { setPreview(p); setFechaPago(p.fechaPagoNomina); }).catch((e) => ctx.notify(errorMsg(e, 'No se pudo calcular la vista previa'), 'error'));
-  }, [sel?.id, sel?.cuenta?.id, ctx.periodo, ctx.token]);
+    else recaudoApi.vistaPrevia(ctx.token, sel.id, sel.lineaId, ctx.periodo).then((p) => { setPreview(p); setFechaPago(p.fechaPagoNomina); }).catch((e) => ctx.notify(errorMsg(e, 'No se pudo calcular la vista previa'), 'error'));
+  }, [sel?.id, sel?.lineaId, sel?.cuenta?.id, ctx.periodo, ctx.token]);
 
   if (!empresas.length) return <div className="rec-panel"><p className="muted-note">No hay empresas con cuotas por cobrar en este periodo.</p></div>;
 
@@ -170,7 +172,7 @@ const CobroTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
     <>
       <section className="rec-panel">
         <div className="rec-actions">
-          <EmpresaSelect id="cobro-empresa" value={sel?.id ?? null} onChange={(id) => ctx.setEmpresaId(id)} empresas={empresas.map((e) => ({ id: e.id, nombre: e.nombre, extra: e.cuenta?.consecutivo }))} />
+          <EmpresaSelect id="cobro-empresa" value={sel} onChange={ctx.elegir} empresas={empresas.map((e) => ({ ...e, extra: e.cuenta?.consecutivo }))} />
           <span className="rec-spacer" />
           {cuenta && <Pill tone={ESTADO[cuenta.estado][1]}>{ESTADO[cuenta.estado][0]}</Pill>}
           {cuenta && <button type="button" className="rec-btn" onClick={verPdf}><FileText size={15} aria-hidden="true" /> Ver PDF</button>}
@@ -199,6 +201,7 @@ const CobroTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
             <div><span className="section-kicker">Cuenta de cobro</span><h2>{cuenta.consecutivo}</h2><small>{cuenta.empresa.nombre}{cuenta.empresa.nit ? ` · NIT ${cuenta.empresa.nit}` : ''}</small></div>
             <dl className="rec-dl">
               <div><dt>Periodo</dt><dd>{cuenta.periodoNombre}</dd></div>
+              <div><dt>Línea</dt><dd>{cuenta.linea ?? '—'}</dd></div>
               <div><dt>Pago de nómina</dt><dd>{fecha(cuenta.fechaPagoNomina)}</dd></div>
               <div><dt>Límite de giro</dt><dd><strong>{fecha(cuenta.fechaLimiteGiro)}</strong></dd></div>
               <div><dt>Girar a</dt><dd>{cuenta.cuentaGiro ? `${cuenta.cuentaGiro.banco} · ${cuenta.cuentaGiro.tipo} ${cuenta.cuentaGiro.numero}` : 'Sin cuenta asignada'}</dd></div>
@@ -217,7 +220,7 @@ const CobroTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
       ) : preview && sel ? (
         <section className="rec-panel">
           <div className="rec-doc-head">
-            <div><span className="section-kicker">Vista previa · aún no generada</span><h2>{sel.nombre}</h2><small>{preview.detalle.length} créditos por {money(preview.total)}</small></div>
+            <div><span className="section-kicker">Vista previa · aún no generada</span><h2>{sel.nombre} · {sel.linea}</h2><small>{preview.detalle.length} créditos por {money(preview.total)}</small></div>
           </div>
           {preview.detalle.length ? <TablaDetalle detalle={preview.detalle} total={preview.total} /> : <p className="muted-note">La empresa no tiene cuotas por cobrar en este periodo.</p>}
           {editable && preview.detalle.length > 0 && (
@@ -231,7 +234,7 @@ const CobroTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
               </label>
               <div className="rec-field"><span>&nbsp;</span>
                 <button type="button" className="rec-btn primary" disabled={busy} onClick={() => accion(
-                  () => recaudoApi.generarCuenta(ctx.token, { empresaId: sel.id, periodo: ctx.periodo, fechaPagoNomina: fechaPago || null, idCuentaEgreso: idCuentaEgreso || null }),
+                  () => recaudoApi.generarCuenta(ctx.token, { empresaId: sel.id, lineaId: sel.lineaId, periodo: ctx.periodo, fechaPagoNomina: fechaPago || null, idCuentaEgreso: idCuentaEgreso || null }),
                   'Cuenta de cobro generada'
                 )}><Send size={15} aria-hidden="true" /> Generar cuenta de cobro</button>
               </div>

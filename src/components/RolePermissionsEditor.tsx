@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Building2, Handshake, KeyRound, Layers, Plus, Receipt, Search, ShieldCheck, Sparkles, Users, Wallet, Workflow, X } from 'lucide-react';
+import { Building2, Handshake, KeyRound, Layers, PanelLeft, Plus, Receipt, Search, ShieldCheck, Sparkles, Users, Wallet, Workflow, X } from 'lucide-react';
 import { api, type PermissionRow, type RoleRow } from '../api';
 
 type Props = {
@@ -12,9 +12,9 @@ type Props = {
   notify: (text: string, tone?: 'info' | 'success' | 'warning' | 'error') => void;
 };
 
-export type Grupo = { titulo: string; ayuda?: string; icon: React.ElementType; match: (code: string) => boolean };
+type Grupo = { titulo: string; ayuda?: string; icon: React.ElementType; match: (code: string) => boolean };
 
-export const GRUPOS: Grupo[] = [
+const GRUPOS: Grupo[] = [
   { titulo: 'Etapas del crédito', ayuda: 'Quién trabaja cada etapa: aprobar, devolver, rechazar y sus acciones.', icon: Workflow, match: (c) => c.startsWith('creditos:etapa-') },
   { titulo: 'Pagos y facturación', ayuda: 'Cobro a pagadurías, carga de pagos, formatos y cierre del mes.', icon: Receipt, match: (c) => c.startsWith('recaudo:') },
   { titulo: 'Créditos y productos', icon: Wallet, match: (c) => /^(creditos|productos-creditos):/.test(c) },
@@ -25,6 +25,20 @@ export const GRUPOS: Grupo[] = [
   { titulo: 'Plataforma', ayuda: 'Solo para el proveedor del software.', icon: Sparkles, match: (c) => c.startsWith('superadmin:') },
   { titulo: 'Acciones generales', icon: Layers, match: () => true }
 ];
+
+/** Menu entries first (one group per menu section), then the actions by area. */
+export function agruparPermisos(permissions: PermissionRow[]) {
+  const menus = [...new Set(permissions.map((p) => p.menu).filter((m): m is string => Boolean(m)))];
+  const usados = new Set<number>();
+  return [
+    ...menus.map((m) => ({ titulo: `Menú · ${m}`, ayuda: 'Pantallas que el rol ve en el menú.', icon: PanelLeft as React.ElementType, filtro: (p: PermissionRow) => p.menu === m })),
+    ...GRUPOS.map((g) => ({ ...g, filtro: (p: PermissionRow) => g.match(p.nombre) }))
+  ].map(({ titulo, ayuda, icon, filtro }) => {
+    const items = permissions.filter((p) => !usados.has(p.id) && filtro(p));
+    items.forEach((p) => usados.add(p.id));
+    return { titulo, ayuda, icon, items };
+  }).filter((g) => g.items.length);
+}
 
 export const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const sameSet = (a: Set<number>, b: Set<number>) => a.size === b.size && [...a].every((x) => b.has(x));
@@ -52,14 +66,7 @@ export const RolePermissionsEditor: React.FC<Props> = ({ token, roles, permissio
       .finally(() => setLoading(false));
   }, [token, roleId]);
 
-  const grupos = useMemo(() => {
-    const usados = new Set<number>();
-    return GRUPOS.map((g) => {
-      const items = permissions.filter((p) => !usados.has(p.id) && g.match(p.nombre));
-      items.forEach((p) => usados.add(p.id));
-      return { ...g, items };
-    }).filter((g) => g.items.length);
-  }, [permissions]);
+  const grupos = useMemo(() => agruparPermisos(permissions), [permissions]);
 
   const q = norm(query.trim());
   const visibles = grupos
@@ -92,7 +99,10 @@ export const RolePermissionsEditor: React.FC<Props> = ({ token, roles, permissio
     setSaving(true);
     try {
       await api.updateRolePermissions(token, roleId, Array.from(selected));
-      setOriginal(new Set(selected));
+      // The API adds the read permissions each menu entry needs.
+      const guardados = new Set((await api.getRolePermissions(token, roleId)).map((p) => p.id));
+      setOriginal(guardados);
+      setSelected(new Set(guardados));
       notify('Permisos del rol actualizados. Los usuarios deben volver a iniciar sesión para verlos.', 'success');
     } catch (e) {
       notify(e instanceof Error ? e.message : 'No se pudieron actualizar los permisos', 'error');

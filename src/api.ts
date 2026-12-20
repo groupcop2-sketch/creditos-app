@@ -83,6 +83,8 @@ export type PermissionRow = {
   id: number;
   nombre: string;
   descripcion: string;
+  /** Menu section when the permission shows a menu entry. */
+  menu?: string | null;
 };
 
 export type DashboardGerencial = {
@@ -1695,6 +1697,8 @@ export const api = {
   listMyModules: (token: string) => request<CatalogModule[]>('/api/v1/security/catalogo/mis-modulos', {}, token),
   listIdentificationTypes: (token: string) => request<IdentificationTypeRow[]>('/api/v1/security/catalogo/tipos-identificacion', {}, token),
   createUser: (token: string, body: unknown) => request<SecurityUser>('/api/v1/security/usuarios', { method: 'POST', body: JSON.stringify(body) }, token),
+  updateUser: (token: string, userId: number, body: unknown) => request<SecurityUser>(`/api/v1/security/usuarios/${userId}`, { method: 'PUT', body: JSON.stringify(body) }, token),
+  deleteUser: (token: string, userId: number) => request<unknown>(`/api/v1/security/usuarios/${userId}`, { method: 'DELETE' }, token),
   createRole: (token: string, body: unknown) => request<RoleRow>('/api/v1/security/roles', { method: 'POST', body: JSON.stringify(body) }, token),
   createPermission: (token: string, body: unknown) => request<PermissionRow>('/api/v1/security/permisos', { method: 'POST', body: JSON.stringify(body) }, token),
   createModule: (token: string, body: CreateModuleBody) => request<CatalogModule>('/api/v1/security/modulos', { method: 'POST', body: JSON.stringify(body) }, token),

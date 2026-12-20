@@ -54,7 +54,7 @@ export const CierreTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
             {!e.cuentas.length && <tr><td colSpan={7} className="muted-note">No hay cuentas de cobro en este periodo.</td></tr>}
             {e.cuentas.map((c) => (
               <tr key={c.id}>
-                <td><strong>{c.empresa}</strong><small>{c.consecutivo}</small></td>
+                <td><strong>{c.empresa}</strong><small>{c.consecutivo}{c.linea ? ` · ${c.linea}` : ''}</small></td>
                 <td><Pill tone={ESTADO[c.estado][1]}>{ESTADO[c.estado][0]}</Pill></td>
                 {c.resumen ? <>
                   <td className="num">{c.resumen.pagadas}</td><td className="num">{c.resumen.conSaldo}</td><td className="num">{money(c.resumen.arrastre)}</td>
@@ -79,7 +79,7 @@ export const CierreTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
         {e.borradores && (
           <section className="rec-panel">
             <h2>Cuentas de cobro de {nombrePeriodo(e.siguiente).toLowerCase()}</h2>
-            <ul className="rec-list">{e.borradores.map((b) => <li key={b.empresa}><strong>{b.empresa}</strong>: {b.consecutivo ?? b.error}</li>)}</ul>
+            <ul className="rec-list">{e.borradores.map((b, i) => <li key={i}><strong>{b.empresa}</strong>: {b.consecutivo ?? b.error}</li>)}</ul>
           </section>
         )}
         {tiles}
@@ -104,8 +104,8 @@ export const CierreTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
         <div className="rec-panel-head"><h2>Antes de cerrar {e.nombre.toLowerCase()}</h2><span className="rec-hint">{e.listo ? 'Todo listo para cerrar' : 'Resuelve los pendientes para habilitar el cierre'}</span></div>
         <ul className="rec-checks">
           <Check estado={ch.sinCuenta.length || ch.sinEnviar.length ? 'pend' : 'ok'} titulo="Cuentas de cobro generadas y enviadas"
-            acciones={[...ch.sinCuenta.map((x) => ({ id: x.id, nombre: x.nombre })), ...ch.sinEnviar.map((x) => ({ id: x.empresaId, nombre: x.nombre }))].map((x) => (
-              <button key={x.id} type="button" className="rec-btn" onClick={() => ctx.ir('cobro', x.id)}>Ir a {x.nombre}</button>
+            acciones={[...ch.sinCuenta.map((x) => ({ id: x.id, lineaId: x.lineaId, nombre: x.nombre })), ...ch.sinEnviar.map((x) => ({ id: x.empresaId, lineaId: x.lineaId, nombre: x.nombre }))].map((x) => (
+              <button key={`${x.id}-${x.lineaId}`} type="button" className="rec-btn" onClick={() => ctx.ir('cobro', x.id, x.lineaId)}>Ir a {x.nombre}</button>
             ))}>
             {ch.sinCuenta.length || ch.sinEnviar.length
               ? <>{ch.sinCuenta.length > 0 && <p>Sin generar: {ch.sinCuenta.map((x) => x.nombre).join(', ')}.</p>}{ch.sinEnviar.length > 0 && <p>Generadas sin enviar: {ch.sinEnviar.map((x) => `${x.nombre} (${x.consecutivo})`).join(', ')}.</p>}</>
@@ -114,7 +114,7 @@ export const CierreTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
           <Check estado={ch.sinPago.length ? 'pend' : 'ok'} titulo="Pago cargado o marcado en cada empresa"
             acciones={ch.sinPago.map((x) => (
               <React.Fragment key={x.id}>
-                {ctx.puede('recaudo:aplicar') && <button type="button" className="rec-btn" onClick={() => ctx.ir('carga', x.empresaId)}>Cargar {x.nombre}</button>}
+                {ctx.puede('recaudo:aplicar') && <button type="button" className="rec-btn" onClick={() => ctx.ir('carga', x.empresaId, x.lineaId)}>Cargar {x.nombre}</button>}
                 {ctx.puede('recaudo:aplicar') && <button type="button" className="rec-btn link danger" disabled={busy} onClick={() => run(() => recaudoApi.noGiro(ctx.token, x.id), `${x.nombre} quedó como «no giró»`)}>Marcar «no giró»</button>}
               </React.Fragment>
             ))}>

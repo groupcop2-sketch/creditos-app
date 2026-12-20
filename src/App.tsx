@@ -44,7 +44,7 @@ import { CreditRequestDrawer } from './components/creditos/CreditRequestDrawer';
 import { CreditRequestsView } from './components/creditos/CreditRequestsView';
 import { CreditDetailView } from './components/creditos/CreditDetailView';
 import { CreditSimulationView } from './components/creditos/CreditSimulationView';
-import { AppSidebar, creditSubmodules, type ProductosCreditoTab } from './components/layout/AppSidebar';
+import { AppSidebar, codigoDeTab, creditSubmodules, menuVisible, type ProductosCreditoTab } from './components/layout/AppSidebar';
 import { AppTopBar } from './components/layout/AppTopBar';
 import {
   api,
@@ -95,10 +95,10 @@ import {
   type SocioRow,
   type SociosCatalogs,
   type TasaReferenciaItem,
-  type UserRow,
   type LineaNegocio
 } from './api';
-import { LineasUsuarioPanel } from './components/LineasUsuarioPanel';
+import { UsuariosView } from './components/UsuariosView';
+import { ModuloHeader, ModuloTabs } from './components/layout/ModuloHeader';
 
 type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'reportes' | 'utilitarios' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
 type ConfigTab = 'roles' | 'permisos' | 'modulos' | 'salarios' | 'fianzas' | 'apariencia';
@@ -163,21 +163,6 @@ type DocumentTemplateFormState = {
   descripcion: string;
   tipoDocumento: string;
   contenido: string;
-};
-
-type UserFormState = {
-  primerNombre: string;
-  segundoNombre: string;
-  primerApellido: string;
-  segundoApellido: string;
-  nombreCompleto: string;
-  nombreUsuario: string;
-  correo: string;
-  telefono: string;
-  identificacion: string;
-  contrasena: string;
-  idTipoIdentificacion: string;
-  roleIds: string[];
 };
 
 type RoleFormState = {
@@ -526,21 +511,6 @@ const palettes: Record<PaletteKey, Palette> = {
     primaryDark: '#202833',
     accent: '#68778a'
   }
-};
-
-const initialUserForm: UserFormState = {
-  primerNombre: '',
-  segundoNombre: '',
-  primerApellido: '',
-  segundoApellido: '',
-  nombreCompleto: '',
-  nombreUsuario: '',
-  correo: '',
-  telefono: '',
-  identificacion: '',
-  contrasena: '',
-  idTipoIdentificacion: '',
-  roleIds: []
 };
 
 const initialRoleForm: RoleFormState = {
@@ -1080,16 +1050,6 @@ const initialDocumentTemplateForm: DocumentTemplateFormState = {
 
 const monthOptions = Array.from({ length: 60 }, (_, index) => index + 1);
 
-function toNumberIds(values: string[]) {
-  return values.map(Number).filter((item) => Number.isFinite(item) && item > 0);
-}
-
-function initials(value?: string) {
-  if (!value) return 'US';
-  const parts = value.trim().split(/\s+/).slice(0, 2);
-  return parts.map((part) => part[0]?.toUpperCase()).join('') || 'US';
-}
-
 function moduleCode(value: string) {
   return value
     .split(/\s+/)
@@ -1181,6 +1141,16 @@ function normalizeDateInput(value: string) {
   return match ? `${match[3]}-${match[2]}-${match[1]}` : value;
 }
 
+/** Screen each menu entry opens; the ones not listed open a module or a tab. */
+const VISTA_MENU: Record<string, ViewKey> = {
+  dashboard: 'dashboard', recaudo: 'recaudo', reportes: 'reportes', usuarios: 'usuarios', utilitarios: 'utilitarios', superadmin: 'superadmin',
+  parametros: 'salarios', fianzas: 'fianzas', formatos: 'formatos', tasas: 'tasas', financieras: 'financieras', plazos: 'plazos', bancos: 'bancos', firmas: 'docusign'
+};
+const MODULO_MENU: Record<string, string[]> = { aliados: ['aliado'], comerciales: ['comercial', 'vendedor', 'libranz'], empresas: ['empresa', 'pagadur'], socios: ['socio'] };
+const TABS_SEGURIDAD: ConfigTab[] = ['roles', 'permisos', 'modulos'];
+const TABS_CONFIGURACION: ConfigTab[] = ['apariencia', 'salarios', 'fianzas'];
+const NOMBRE_TAB: Record<ConfigTab, string> = { roles: 'Roles', permisos: 'Permisos', modulos: 'Módulos', apariencia: 'Apariencia', salarios: 'Salario mínimo / IVA', fianzas: 'Tipos de fianzas' };
+
 function App() {
   const [session, setSession] = useState<SessionState | null>(() => {
     const token = localStorage.getItem('creditos.token');
@@ -1249,13 +1219,10 @@ function App() {
     const stored = localStorage.getItem('creditos.theme.palette') as PaletteKey | null;
     return stored && stored in palettes ? stored : 'marca';
   });
-  const [users, setUsers] = useState<UserRow[]>([]);
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [permissions, setPermissions] = useState<PermissionRow[]>([]);
   const [catalogModules, setCatalogModules] = useState<CatalogModule[]>([]);
-  const [userModules, setUserModules] = useState<CatalogModule[]>([]);
   const [identificationTypes, setIdentificationTypes] = useState<IdentificationTypeRow[]>([]);
-  const [userForm, setUserForm] = useState<UserFormState>(initialUserForm);
   const [roleForm, setRoleForm] = useState<RoleFormState>(initialRoleForm);
   const [permissionForm, setPermissionForm] = useState<PermissionFormState>(initialPermissionForm);
   const [moduleForm, setModuleForm] = useState<ModuleFormState>(initialModuleForm);
@@ -1264,7 +1231,7 @@ function App() {
   const [editingEmpresa, setEditingEmpresa] = useState<EmpresaRow | null>(null);
   const [empresas, setEmpresas] = useState<EmpresaRow[]>([]);
   const [selectedEmpresaId, setSelectedEmpresaId] = useState<number | null>(null);
-  const [empresaTab, setEmpresaTab] = useState<EmpresaTab>('registro');
+  const [empresaTab, setEmpresaTab] = useState<EmpresaTab>('directorio');
   const [addressCatalogs, setAddressCatalogs] = useState<AddressCatalogs>({ tiposVia: [], letras: [], ciudades: [] });
   const [employeeCatalogs, setEmployeeCatalogs] = useState<EmployeeCatalogs>({
     tiposContrato: [],
@@ -1276,7 +1243,7 @@ function App() {
   });
   const [citySearch, setCitySearch] = useState('');
   const [cityComboOpen, setCityComboOpen] = useState(false);
-  const [sociosTab, setSociosTab] = useState<SociosTab>('registro');
+  const [sociosTab, setSociosTab] = useState<SociosTab>('directorio');
   const [socioForm, setSocioForm] = useState<SocioFormState>(initialSocioForm);
   const [inversionForm, setInversionForm] = useState<InversionFormState>(initialInversionForm);
   const [sociosCatalogs, setSociosCatalogs] = useState<SociosCatalogs>({ tasasInversion: [], bancos: [], tiposCuenta: [] });
@@ -1286,7 +1253,7 @@ function App() {
   const [socioCitySearch, setSocioCitySearch] = useState('');
   const [editingSocio, setEditingSocio] = useState<SocioRow | null>(null);
   const [socioCityComboOpen, setSocioCityComboOpen] = useState(false);
-  const [aliadosTab, setAliadosTab] = useState<AliadosTab>('registro');
+  const [aliadosTab, setAliadosTab] = useState<AliadosTab>('directorio');
   const [aliadoForm, setAliadoForm] = useState<AliadoFormState>(initialAliadoForm);
   const [aliados, setAliados] = useState<AliadoRow[]>([]);
   const [aliadosCatalogs, setAliadosCatalogs] = useState<AliadosCatalogs>({ bancos: [], tiposCuenta: [], generos: [] });
@@ -1297,7 +1264,7 @@ function App() {
   const [aliadoRepCityComboOpen, setAliadoRepCityComboOpen] = useState(false);
   const [aliadoCamaraCitySearch, setAliadoCamaraCitySearch] = useState('');
   const [aliadoCamaraCityComboOpen, setAliadoCamaraCityComboOpen] = useState(false);
-  const [comercialesTab, setComercialesTab] = useState<ComercialesTab>('libranzera');
+  const [comercialesTab, setComercialesTab] = useState<ComercialesTab>('directorio');
   const [libranzeraForm, setLibranzeraForm] = useState<LibranzeraFormState>(initialLibranzeraForm);
   const [comercialForm, setComercialForm] = useState<ComercialFormState>(initialComercialForm);
   const [selectedComercialId, setSelectedComercialId] = useState<number | null>(null);
@@ -1450,8 +1417,6 @@ function App() {
   const [selectedDocumentTemplate, setSelectedDocumentTemplate] = useState<DocumentTemplateDetail | null>(null);
   const [documentTemplateForm, setDocumentTemplateForm] = useState<DocumentTemplateFormState>(initialDocumentTemplateForm);
   const [documentCreditoId, setDocumentCreditoId] = useState('');
-  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
-  const [selectedUserRoleIds, setSelectedUserRoleIds] = useState<string[]>([]);
 
   useEffect(() => {
     let mounted = true;
@@ -1479,8 +1444,19 @@ function App() {
     api.listLineasNegocio(session.token).then(setLineasNegocio).catch(() => setLineasNegocio([]));
   }, [session]);
 
+  // The stored user may be older than its roles: refresh its permissions on every load.
   useEffect(() => {
-    if (!session || view !== 'dashboard') return;
+    if (!session) return;
+    api.me(session.token).then((user) => {
+      if (JSON.stringify(user.permissions) === JSON.stringify(session.user.permissions)) return;
+      localStorage.setItem('creditos.user', JSON.stringify(user));
+      setSession({ token: session.token, user });
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.token]);
+
+  useEffect(() => {
+    if (!session || view !== 'dashboard' || !session.user.permissions.includes('menu:dashboard')) return;
     void reloadDashboard();
   }, [session, view]);
 
@@ -1503,7 +1479,6 @@ function App() {
   }, [isPortalRoute]);
 
   const activeUser = useMemo(() => session?.user ?? null, [session]);
-  const selectedUser = users.find((user) => user.id === selectedUserId);
   const branding = useBranding();
   const activePalette: Palette = paletteKey === 'marca'
     ? { name: palettes.marca.name, primary: branding.colorPrimario, primaryDark: shade(branding.colorPrimario, -0.35), accent: shade(branding.colorPrimario, 0.12) }
@@ -1511,7 +1486,10 @@ function App() {
   // apiStatus is "API <status> - PostgreSQL <db>"; the login shows a plain-language version.
   const apiStatusTone = /no disponible/i.test(apiStatus) ? 'down' : /\b(ok|up|healthy)\b/i.test(apiStatus) ? 'ok' : /conectando/i.test(apiStatus) ? 'pending' : 'warn';
   const apiStatusLabel = { ok: 'Sistema operativo', warn: 'Servicio con intermitencias', down: 'Servicio no disponible', pending: 'Conectando…' }[apiStatusTone];
-  const visibleUserModules = userModules.filter((module) => !module.nombre.toLowerCase().includes('colaborador'));
+  const visibleUserModules = catalogModules.filter((module) => !module.nombre.toLowerCase().includes('colaborador'));
+  // What each role sees in the menu: "menu:<codigo>" permissions (Seguridad → Roles y permisos).
+  const puedeVer = (codigo: string) => Boolean(session?.user.permissions.includes(codigo === 'superadmin' ? 'superadmin:config' : `menu:${codigo}`));
+  const sinModulos = !menuVisible(puedeVer).length;
   const selectedModule =
     view.startsWith('modulo:') ? visibleUserModules.find((module) => `modulo:${module.id}` === view) : null;
   const isEmpresasModule = selectedModule?.nombre.toLowerCase().includes('empresa') || selectedModule?.nombre.toLowerCase().includes('pagadur');
@@ -1525,6 +1503,14 @@ function App() {
     selectedModule?.nombre.toLowerCase().includes('libranz');
   const isCarteraModule = selectedModule?.nombre.toLowerCase().includes('cartera');
   const isProductosCreditoModule = selectedModule?.nombre.toLowerCase().includes('credito') && !isComercialesModule && !isCarteraModule;
+  const menuActivo = isProductosCreditoModule ? 'creditos'
+    : isEmpresasModule ? 'empresas'
+    : isSociosModule ? 'socios'
+    : isAliadosModule ? 'aliados'
+    : isComercialesModule ? 'comerciales'
+    : view === 'configuracion' ? (TABS_SEGURIDAD.includes(configTab) ? 'roles' : 'configuracion')
+    : Object.keys(VISTA_MENU).find((codigo) => VISTA_MENU[codigo] === view) ?? null;
+  const pantallaPermitida = menuActivo === 'creditos' ? puedeVer(codigoDeTab(productosCreditoTab)) : !menuActivo || puedeVer(menuActivo);
   const selectedProductoCredito = productosCredito.find((producto) => producto.id === selectedProductoCreditoId);
   const selectedProductoEtapa = productoEtapas.find((etapa) => etapa.id === selectedProductoEtapaId);
   const selectedCredito = creditos.find((credito) => credito.id === selectedCreditoId);
@@ -1662,6 +1648,15 @@ function App() {
     if (!exists) setView('dashboard');
   }, [view, visibleUserModules]);
 
+  // A role without this screen lands on the first one it has.
+  useEffect(() => {
+    if (!session || pantallaPermitida || !catalogModules.length) return;
+    const primera = menuVisible(puedeVer)[0]?.items[0].codigo;
+    if (!primera) return;
+    handleNavigateMenu(primera);
+    setSidebarOpen(true);
+  }, [session, catalogModules, pantallaPermitida]);
+
   useEffect(() => {
     if (!session || !isSociosModule) return;
     void reloadSociosData();
@@ -1752,31 +1747,21 @@ function App() {
     setLoading(true);
     try {
       const [
-        usersResponse,
         rolesResponse,
         permissionsResponse,
         modulesResponse,
-        myModulesResponse,
         identificationTypesResponse
       ] = await Promise.all([
-        api.listUsers(session.token),
         api.listRoles(session.token),
         api.listPermissions(session.token),
         api.listCatalogModules(session.token),
-        api.listMyModules(session.token),
         api.listIdentificationTypes(session.token)
       ]);
 
-      setUsers(usersResponse);
       setRoles(rolesResponse);
       setPermissions(permissionsResponse);
       setCatalogModules(modulesResponse);
-      setUserModules(myModulesResponse);
       setIdentificationTypes(identificationTypesResponse);
-      setUserForm((current) => ({
-        ...current,
-        idTipoIdentificacion: current.idTipoIdentificacion || String(identificationTypesResponse[0]?.id ?? '')
-      }));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'No se pudieron cargar los datos');
     } finally {
@@ -1859,7 +1844,7 @@ function App() {
     lines.push(['Resumen'].map(csvCell).join(';'));
     lines.push(['Saldo total', carteraReporte.resumen.saldoTotal].map(csvCell).join(';'));
     lines.push(['Saldo vencido', carteraReporte.resumen.saldoVencido].map(csvCell).join(';'));
-    lines.push(['Proximos 15 dias', carteraReporte.resumen.saldoProximo].map(csvCell).join(';'));
+    lines.push(['Próximos 15 días', carteraReporte.resumen.saldoProximo].map(csvCell).join(';'));
     lines.push(['Cuotas pendientes', carteraReporte.resumen.cuotasPendientes].map(csvCell).join(';'));
     lines.push(['Saldo a favor', carteraReporte.resumen.saldoFavor].map(csvCell).join(';'));
     lines.push('');
@@ -1940,7 +1925,7 @@ function App() {
           <div class="kpis">
             <div><span>Saldo total</span><strong>${escapeHtml(formatMoney(carteraReporte.resumen.saldoTotal))}</strong></div>
             <div><span>Vencido</span><strong>${escapeHtml(formatMoney(carteraReporte.resumen.saldoVencido))}</strong></div>
-            <div><span>Proximos 15 dias</span><strong>${escapeHtml(formatMoney(carteraReporte.resumen.saldoProximo))}</strong></div>
+            <div><span>Próximos 15 días</span><strong>${escapeHtml(formatMoney(carteraReporte.resumen.saldoProximo))}</strong></div>
             <div><span>Cuotas pendientes</span><strong>${carteraReporte.resumen.cuotasPendientes}</strong></div>
             <div><span>Saldo a favor</span><strong>${escapeHtml(formatMoney(carteraReporte.resumen.saldoFavor))}</strong></div>
           </div>
@@ -2546,21 +2531,6 @@ function App() {
     }));
   };
 
-  const toggleUserRole = (roleId: string) => {
-    setUserForm((current) => ({
-      ...current,
-      roleIds: current.roleIds.includes(roleId)
-        ? current.roleIds.filter((item) => item !== roleId)
-        : [...current.roleIds, roleId]
-    }));
-  };
-
-  const toggleSelectedRole = (roleId: string) => {
-    setSelectedUserRoleIds((current) =>
-      current.includes(roleId) ? current.filter((item) => item !== roleId) : [...current, roleId]
-    );
-  };
-
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault();
     const username = authForm.username.trim();
@@ -2592,11 +2562,9 @@ function App() {
     localStorage.removeItem('creditos.token');
     localStorage.removeItem('creditos.user');
     setSession(null);
-    setUsers([]);
     setRoles([]);
     setPermissions([]);
     setCatalogModules([]);
-    setUserModules([]);
     setIdentificationTypes([]);
     // Full reload: no screen or data of the previous user survives into the next login.
     window.location.reload();
@@ -2798,64 +2766,6 @@ function App() {
       setMessage(error instanceof Error ? error.message : 'No se pudo enviar la solicitud');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleCreateUser = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!session) return;
-
-    setLoading(true);
-    setMessage('');
-
-    try {
-      await api.createUser(session.token, {
-        primerNombre: userForm.primerNombre,
-        segundoNombre: userForm.segundoNombre || null,
-        primerApellido: userForm.primerApellido || null,
-        segundoApellido: userForm.segundoApellido || null,
-        nombreCompleto: userForm.nombreCompleto,
-        nombreUsuario: userForm.nombreUsuario,
-        correo: userForm.correo,
-        telefono: userForm.telefono,
-        identificacion: userForm.identificacion,
-        contrasena: userForm.contrasena,
-        idTipoIdentificacion: Number(userForm.idTipoIdentificacion),
-        roleIds: toNumberIds(userForm.roleIds)
-      });
-      setUserForm({
-        ...initialUserForm,
-        idTipoIdentificacion: String(identificationTypes[0]?.id ?? '')
-      });
-      await reloadSecurityData();
-      setMessage('Usuario creado correctamente');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudo crear el usuario');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSelectUser = (userId: number) => {
-    const user = users.find((item) => item.id === userId);
-    setSelectedUserId(userId || null);
-    setSelectedUserRoleIds(
-      user?.roles
-        .map((roleName) => roles.find((role) => role.nombre === roleName)?.id)
-        .filter((roleId): roleId is number => Boolean(roleId))
-        .map(String) ?? []
-    );
-  };
-
-  const handleAssignRoles = async () => {
-    if (!session || !selectedUserId) return;
-
-    try {
-      await api.updateUserRoles(session.token, selectedUserId, toNumberIds(selectedUserRoleIds));
-      await reloadSecurityData();
-      setMessage('Roles del usuario actualizados');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudieron actualizar los roles');
     }
   };
 
@@ -5122,6 +5032,26 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
+  const handleNavigateMenu = (codigo: string) => {
+    setSelectedCreditoId(null);
+    if (codigo === 'creditos') {
+      const tab = creditSubmodules.find((item) => puedeVer(codigoDeTab(item.key)));
+      if (tab) handleNavigateCreditTab(tab.key, { keepSidebarOpen: true });
+      return;
+    }
+    if (codigo === 'roles' || codigo === 'configuracion') {
+      setConfigTab(codigo === 'roles' ? 'roles' : 'apariencia');
+      setView('configuracion');
+    } else if (MODULO_MENU[codigo]) {
+      const modulo = visibleUserModules.find((m) => MODULO_MENU[codigo].some((palabra) => m.nombre.toLowerCase().includes(palabra)));
+      if (!modulo) return setMessage('Este módulo no está registrado en el sistema.');
+      setView(`modulo:${modulo.id}`);
+    } else {
+      setView(VISTA_MENU[codigo]);
+    }
+    setSidebarOpen(codigo === 'dashboard');
+  };
+
   const breadcrumbInfo = useMemo(() => {
     if (view === 'dashboard') {
       return { root: 'Dashboard', current: 'Panel gerencial' };
@@ -5159,8 +5089,15 @@ function App() {
       return { root: 'Seguridad', current: 'Gestión de usuarios' };
     }
     if (view === 'configuracion') {
-      return { root: 'Seguridad', current: `Configuración (${configTab})` };
+      return { root: 'Seguridad', current: `${TABS_SEGURIDAD.includes(configTab) ? 'Roles y permisos' : 'Configuración'} · ${NOMBRE_TAB[configTab]}` };
     }
+    const otras: Partial<Record<ViewKey, { root: string; current: string }>> = {
+      recaudo: { root: 'Créditos', current: 'Pagos y facturación' },
+      reportes: { root: 'Créditos', current: 'Reporte de créditos' },
+      utilitarios: { root: 'Seguridad', current: 'Utilitarios' },
+      superadmin: { root: 'Seguridad', current: 'Super Admin' }
+    };
+    if (otras[view]) return otras[view]!;
     if (view === 'salarios') {
       return { root: 'Configuración financiera', current: 'Tipos de salarios / IVA' };
     }
@@ -5591,90 +5528,14 @@ function App() {
   return (
     <div className={`app-layout${sidebarOpen ? '' : ' sidebar-hidden'}`}>
       <AppSidebar
-        view={view}
-        onNavigateView={(targetView) => {
-          setSelectedCreditoId(null);
-          setView(targetView);
-          setSidebarOpen(targetView === 'dashboard');
-        }}
-        onNavigateModule={(modType) => {
-          setSelectedCreditoId(null);
-          if (modType === 'dashboard') {
-            setView('dashboard');
-            setSidebarOpen(true);
-            return;
-          }
-          if (modType === 'credito') {
-            handleNavigateCreditTab('solicitudes', { keepSidebarOpen: true });
-            return;
-          }
-          if (modType === 'empresa') {
-            const empMod = visibleUserModules.find(
-              (m) => m.nombre.toLowerCase().includes('empresa') || m.nombre.toLowerCase().includes('pagadur')
-            );
-            if (empMod) {
-              setView(`modulo:${empMod.id}`);
-              setSidebarOpen(false);
-            }
-            return;
-          }
-          if (modType === 'aliado') {
-            const alMod = visibleUserModules.find((m) => m.nombre.toLowerCase().includes('aliado'));
-            if (alMod) {
-              setView(`modulo:${alMod.id}`);
-              setSidebarOpen(false);
-            }
-            return;
-          }
-          if (modType === 'comercial') {
-            const comMod = visibleUserModules.find(
-              (m) =>
-                m.nombre.toLowerCase().includes('comercial') ||
-                m.nombre.toLowerCase().includes('vendedor') ||
-                m.nombre.toLowerCase().includes('libranz')
-            );
-            if (comMod) {
-              setView(`modulo:${comMod.id}`);
-              setSidebarOpen(false);
-            }
-            return;
-          }
-          if (modType === 'socio') {
-            const socMod = visibleUserModules.find((m) => m.nombre.toLowerCase().includes('socio'));
-            if (socMod) {
-              setView(`modulo:${socMod.id}`);
-              setSidebarOpen(false);
-            }
-            return;
-          }
-          if (modType === 'seguridad') {
-            const segMod = visibleUserModules.find((m) => m.nombre.toLowerCase().includes('seguridad'));
-            if (segMod) {
-              setView(`modulo:${segMod.id}`);
-            } else {
-              setView('configuracion');
-              setConfigTab('roles');
-            }
-            setSidebarOpen(false);
-            return;
-          }
-        }}
+        activo={menuActivo}
+        puedeVer={puedeVer}
+        onNavigate={handleNavigateMenu}
         creditTab={productosCreditoTab}
         onNavigateCreditTab={handleNavigateCreditTab}
-        visibleUserModules={visibleUserModules}
         activeUser={activeUser}
         onLogout={handleLogout}
-        configTab={configTab}
-        isAliadosActive={Boolean(isAliadosModule)}
-        isComercialesActive={Boolean(isComercialesModule)}
-        isCreditosActive={Boolean(isProductosCreditoModule)}
-        isEmpresasActive={Boolean(isEmpresasModule)}
-        isSociosActive={Boolean(isSociosModule)}
         branding={branding}
-        isSuperAdmin={Boolean(session?.user.permissions.includes('superadmin:config'))}
-        canRecaudo={Boolean(session?.user.permissions.includes('recaudo:read'))}
-        canUtilitarios={Boolean(session?.user.permissions.includes('utilitarios:read'))}
-        canReportes={Boolean(session?.user.permissions.includes('creditos:read'))}
       />
 
       <main className="workspace">
@@ -5695,13 +5556,20 @@ function App() {
             onToggleSidebar={() => setSidebarOpen((current) => !current)}
           />
 
-        {view === 'dashboard' && (
+        {sinModulos && (
+          <section className="surface empty-module">
+            <h2>Tu usuario no tiene módulos asignados</h2>
+            <p>Pide a quien administra el sistema que asigne a tu rol las opciones del menú que necesitas.</p>
+          </section>
+        )}
+
+        {view === 'dashboard' && puedeVer('dashboard') && (
           <section className="dashboard-view executive-dashboard">
             <div className={bannerInternoSrc(branding) ? 'executive-heading con-banner' : 'executive-heading'} style={bannerInternoSrc(branding) ? brandBackdrop(branding, bannerInternoSrc(branding)) : undefined}>
               <div>
                 <span className="section-kicker">Panel gerencial</span>
                 <h2>Resumen financiero y comercial</h2>
-                <p>Seguimiento consolidado de colocacion, capital, cartera y solicitudes.</p>
+                <p>Seguimiento consolidado de colocación, capital, cartera y solicitudes.</p>
               </div>
               <div className="dashboard-filters">
                 <label>Desde<input type="date" value={dashboardFilters.fechaInicio} onChange={(event) => setDashboardFilters((current) => ({ ...current, fechaInicio: event.target.value }))} /></label>
@@ -5718,24 +5586,24 @@ function App() {
 
             <div className="executive-kpis">
               <article><span>Solicitudes</span><strong>{dashboard?.indicadores.solicitudes ?? 0}</strong><small>Operaciones radicadas</small></article>
-              <article><span>Monto solicitado</span><strong>{formatMoney(dashboard?.indicadores.montoSolicitado)}</strong><small>Colocacion acumulada</small></article>
+              <article><span>Monto solicitado</span><strong>{formatMoney(dashboard?.indicadores.montoSolicitado)}</strong><small>Colocación acumulada</small></article>
               <article><span>Capital inversionistas</span><strong>{formatMoney(dashboard?.indicadores.capitalInversionistas)}</strong><small>Recursos registrados</small></article>
               <article><span>Saldo de cartera</span><strong>{formatMoney(dashboard?.indicadores.saldoCartera)}</strong><small>Capital pendiente</small></article>
               <article><span>Recaudo registrado</span><strong>{formatMoney(dashboard?.indicadores.recaudo)}</strong><small>Pagos aplicados</small></article>
               <article><span>Cartera vencida</span><strong>{formatMoney(dashboard?.indicadores.carteraVencida)}</strong><small>Cuotas vencidas/en mora</small></article>
-              <article><span>Proximos 15 dias</span><strong>{formatMoney(dashboard?.indicadores.proximosVencimientos)}</strong><small>Vencimientos cercanos</small></article>
-              <article><span>Recaudo hoy</span><strong>{formatMoney(dashboard?.indicadores.recaudoHoy)}</strong><small>Aplicado del dia</small></article>
+              <article><span>Próximos 15 días</span><strong>{formatMoney(dashboard?.indicadores.proximosVencimientos)}</strong><small>Vencimientos cercanos</small></article>
+              <article><span>Recaudo hoy</span><strong>{formatMoney(dashboard?.indicadores.recaudoHoy)}</strong><small>Aplicado del día</small></article>
               <article><span>Recaudo mes</span><strong>{formatMoney(dashboard?.indicadores.recaudoMes)}</strong><small>Aplicado del mes</small></article>
               <article><span>Saldos a favor</span><strong>{formatMoney(dashboard?.indicadores.saldoFavor)}</strong><small>Excedentes registrados</small></article>
-              <article><span>Desembolsos periodo</span><strong>{formatMoney(dashboard?.indicadores.desembolsosPeriodo)}</strong><small>{dashboard?.indicadores.cantidadDesembolsos ?? 0} operaciones</small></article>
-              <article><span>Comite pendiente</span><strong>{dashboard?.indicadores.comitePendiente ?? 0}</strong><small>{formatMoney(dashboard?.indicadores.valorComitePendiente)}</small></article>
+              <article><span>Desembolsos del periodo</span><strong>{formatMoney(dashboard?.indicadores.desembolsosPeriodo)}</strong><small>{dashboard?.indicadores.cantidadDesembolsos ?? 0} operaciones</small></article>
+              <article><span>Comité pendiente</span><strong>{dashboard?.indicadores.comitePendiente ?? 0}</strong><small>{formatMoney(dashboard?.indicadores.valorComitePendiente)}</small></article>
               <article><span>Liquidaciones pendientes</span><strong>{dashboard?.indicadores.liquidacionesPendientes ?? 0}</strong><small>{formatMoney(dashboard?.indicadores.valorLiquidacionesPendientes)}</small></article>
               <article><span>Documentos pendientes</span><strong>{dashboard?.indicadores.documentosPendientes ?? 0}</strong><small>Por validar</small></article>
             </div>
 
             <div className="executive-chart-grid">
               <section className="surface chart-panel chart-wide">
-                <div className="surface-title"><div><span className="section-kicker">Tendencia</span><h2>Colocacion mensual</h2></div><span>{(dashboard?.mensual ?? []).length ?? 0} periodos</span></div>
+                <div className="surface-title"><div><span className="section-kicker">Tendencia</span><h2>Colocación mensual</h2></div><span>{(dashboard?.mensual ?? []).length ?? 0} periodos</span></div>
                 <div className="chart-frame">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={dashboard?.mensual ?? []}>
@@ -5784,7 +5652,7 @@ function App() {
                 <div className="surface-title"><div><span className="section-kicker">Concentracion</span><h2>Ranking de empresas</h2></div><span>Por monto solicitado</span></div>
                 <div className="table-wrap">
                   <table>
-                    <thead><tr><th>#</th><th>Empresa</th><th>Solicitudes</th><th>Monto</th><th>Participacion</th></tr></thead>
+                    <thead><tr><th>#</th><th>Empresa</th><th>Solicitudes</th><th>Monto</th><th>Participación</th></tr></thead>
                     <tbody>{(dashboard?.empresas ?? []).map((empresa, index) => {
                       const total = dashboard?.indicadores.montoSolicitado || 1;
                       return <tr key={empresa.empresa}><td>{index + 1}</td><td><strong>{empresa.empresa}</strong></td><td>{empresa.cantidad}</td><td>{formatMoney(empresa.monto)}</td><td><div className="share-cell"><span style={{ width: `${Math.min((empresa.monto / total) * 100, 100)}%` }} /><strong>{((empresa.monto / total) * 100).toFixed(1)}%</strong></div></td></tr>;
@@ -5905,24 +5773,9 @@ function App() {
 
         {selectedModule && isEmpresasModule && (
           <section className="pagadurias-view">
-            <div className="config-tabs">
-              {(['registro', 'directorio', 'empleados'] as EmpresaTab[]).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  className={empresaTab === tab ? 'tab-button active' : 'tab-button'}
-                  onClick={() => setEmpresaTab(tab)}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-            <header className="rec-head">
-              <div>
-                <span className="section-kicker">Empresas y pagadurías</span>
-                <h1>{{ registro: 'Registro de empresas', directorio: 'Directorio de empresas', empleados: 'Empleados por empresa' }[empresaTab]}</h1>
-              </div>
-            </header>
+            <ModuloHeader titulo="Empresas y pagadurías" descripcion="Convenios, datos de nómina y empleados de cada empresa pagadora."
+              accion={empresaTab !== 'registro' && session?.user.permissions.includes('empresas:create') ? { texto: 'Nueva empresa', onClick: () => { cancelEditEmpresa(); setEmpresaTab('registro'); } } : undefined} />
+            <ModuloTabs<EmpresaTab> tabs={{ directorio: 'Directorio', registro: editingEmpresa ? 'Editar empresa' : 'Registro', empleados: 'Empleados' }} valor={empresaTab} onChange={setEmpresaTab} />
 
             {empresaTab === 'registro' && (
               <form className="surface pagaduria-form" onSubmit={handleCreateEmpresa}>
@@ -6328,18 +6181,9 @@ function App() {
 
         {selectedModule && isSociosModule && (
           <section className="socios-view">
-            <div className="config-tabs">
-              {(['registro', 'directorio', 'inversiones'] as SociosTab[]).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  className={sociosTab === tab ? 'tab-button active' : 'tab-button'}
-                  onClick={() => setSociosTab(tab)}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
+            <ModuloHeader titulo="Socios" descripcion="Inversionistas, sus datos y los aportes que financian los créditos."
+              accion={sociosTab !== 'registro' && session?.user.permissions.includes('socios:create') ? { texto: 'Nuevo socio', onClick: () => { cancelEditSocio(); setSociosTab('registro'); } } : undefined} />
+            <ModuloTabs<SociosTab> tabs={{ directorio: 'Directorio', registro: editingSocio ? 'Editar socio' : 'Registro', inversiones: 'Inversiones' }} valor={sociosTab} onChange={setSociosTab} />
 
             {sociosTab === 'registro' && (
               <form className="surface pagaduria-form" onSubmit={handleCreateSocio}>
@@ -6501,10 +6345,10 @@ function App() {
                   <table>
                     <thead>
                       <tr>
-                        <th>Identificacion</th>
+                        <th>Identificación</th>
                         <th>Nombre</th>
                         <th>Contacto</th>
-                        <th>Direccion</th>
+                        <th>Dirección</th>
                         <th>Cuenta</th>
                         <th>Inversiones</th>
                         <th>Monto invertido</th>
@@ -6531,7 +6375,7 @@ function App() {
             )}
 
             {sociosTab === 'inversiones' && (
-              <section className="content-grid pagaduria-grid">
+              <section className="content-grid">
                 <aside className="surface pagaduria-list">
                   <div className="surface-title">
                     <h2>Socios</h2>
@@ -6624,18 +6468,9 @@ function App() {
 
         {selectedModule && isAliadosModule && (
           <section className="socios-view">
-            <div className="config-tabs">
-              {(['registro', 'directorio'] as AliadosTab[]).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  className={aliadosTab === tab ? 'tab-button active' : 'tab-button'}
-                  onClick={() => setAliadosTab(tab)}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
+            <ModuloHeader titulo="Aliados" descripcion="Aliados comerciales que refieren u originan créditos."
+              accion={aliadosTab !== 'registro' && session?.user.permissions.includes('aliados:create') ? { texto: 'Nuevo aliado', onClick: () => { cancelEditAliado(); setAliadosTab('registro'); } } : undefined} />
+            <ModuloTabs<AliadosTab> tabs={{ directorio: 'Directorio', registro: editingAliado ? 'Editar aliado' : 'Registro' }} valor={aliadosTab} onChange={setAliadosTab} />
 
             {aliadosTab === 'registro' && (
               <form className="surface pagaduria-form" onSubmit={handleCreateAliado}>
@@ -6877,13 +6712,13 @@ function App() {
                   <table>
                     <thead>
                       <tr>
-                        <th>Identificacion</th>
+                        <th>Identificación</th>
                         <th>Aliado</th>
                         <th>Contacto</th>
-                        <th>Direccion</th>
+                        <th>Dirección</th>
                         <th>Banco</th>
                         <th>Representante</th>
-                        <th>Camara</th>
+                        <th>Cámara</th>
                         <th></th>
                       </tr>
                     </thead>
@@ -6910,18 +6745,8 @@ function App() {
 
         {selectedModule && isComercialesModule && (
           <section className="socios-view">
-            <div className="config-tabs">
-              {(['libranzera', 'vendedor', 'directorio'] as ComercialesTab[]).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  className={comercialesTab === tab ? 'tab-button active' : 'tab-button'}
-                  onClick={() => setComercialesTab(tab)}
-                >
-                  {{ libranzera: 'Libranzera', vendedor: 'Asesor', directorio: 'Directorio' }[tab]}
-                </button>
-              ))}
-            </div>
+            <ModuloHeader titulo="Comerciales" descripcion="Libranceras y asesores que traen los créditos, y su acceso al sistema." />
+            <ModuloTabs<ComercialesTab> tabs={{ directorio: 'Directorio', vendedor: 'Nuevo asesor', libranzera: 'Nueva libranzera' }} valor={comercialesTab} onChange={setComercialesTab} />
 
             {comercialesTab === 'libranzera' && (
               <form className="surface pagaduria-form" onSubmit={handleCreateLibranzera}>
@@ -7203,7 +7028,7 @@ function App() {
             )}
 
             {comercialesTab === 'directorio' && (
-              <section className="content-grid pagaduria-grid">
+              <section className="content-grid">
                 <section className="surface employees-panel">
                   <div className="surface-title">
                     <h2>Libranzeras</h2>
@@ -7214,7 +7039,7 @@ function App() {
                       <thead>
                         <tr>
                           <th>Nit</th>
-                          <th>Razon social</th>
+                          <th>Razón social</th>
                           <th>Contacto</th>
                           <th>Cuenta</th>
                           <th>Vendedores</th>
@@ -7251,11 +7076,11 @@ function App() {
                     <table>
                       <thead>
                         <tr>
-                          <th>Codigo</th>
+                          <th>Código</th>
                           <th>Nombre</th>
                           <th>Entidad Financiera</th>
                           <th>Rol</th>
-                          <th>Comision</th>
+                          <th>Comisión</th>
                           <th>Cuenta</th>
                           <th>Estado</th>
                           <th>Usuario</th>
@@ -8353,175 +8178,17 @@ function App() {
           </section>
         )}
 
-        {selectedModule && !isEmpresasModule && !isSociosModule && !isAliadosModule && !isComercialesModule && !isCarteraModule && !isProductosCreditoModule && (
-          <section className="module-detail-view">
-            <article className="welcome-panel module-hero">
-              <div>
-                <span className="section-kicker">{selectedModule.nombre}</span>
-                <h2>{selectedModule.descripcion}</h2>
-                <p>Este modulo viene de la tabla de modulos de PostgreSQL. Sus submodulos tambien se cargan desde la base.</p>
-              </div>
-              <div className="welcome-badge">
-                <strong>{selectedModule.submodules.length}</strong>
-                <span>submodulos</span>
-              </div>
-            </article>
-
-            <div className="module-board">
-              {selectedModule.submodules.map((submodule) => (
-                <article key={submodule.id} className="module-card elevated">
-                  <header>
-                    <strong>{submodule.nombre}</strong>
-                    <span>{submodule.roles.length} roles</span>
-                  </header>
-                  <p>{submodule.descripcion}</p>
-                  <div className="submodule-row">
-                    <strong>Ruta</strong>
-                    <span>{submodule.link}</span>
-                  </div>
-                </article>
-              ))}
-              {selectedModule.submodules.length === 0 && (
-                <div className="surface empty-module">Este modulo aun no tiene submodulos registrados.</div>
-              )}
-            </div>
-          </section>
-        )}
-
-        {view === 'usuarios' && (
-          <section className="content-grid users-grid">
-            <form className="surface user-form" onSubmit={handleCreateUser}>
-              <div className="surface-title">
-                <h2>Crear usuario</h2>
-                <button type="submit" disabled={loading}>{loading ? 'Guardando...' : 'Crear usuario'}</button>
-              </div>
-
-              <div className="form-section">
-                <h3>Informacion personal</h3>
-                <div className="field-grid five-cols">
-                  <select value={userForm.idTipoIdentificacion} onChange={(event) => setUserForm((current) => ({ ...current, idTipoIdentificacion: event.target.value }))}>
-                    <option value="">Tipo documento *</option>
-                    {identificationTypes.map((type) => (
-                      <option key={type.id} value={type.id}>
-                        {type.sigla} - {type.descripcion}
-                      </option>
-                    ))}
-                  </select>
-                  <input value={userForm.identificacion} onChange={(event) => setUserForm((current) => ({ ...current, identificacion: event.target.value }))} placeholder="Numero de identificacion *" />
-                  <input value={userForm.primerNombre} onChange={(event) => setUserForm((current) => ({ ...current, primerNombre: event.target.value }))} placeholder="Primer nombre *" />
-                  <input value={userForm.segundoNombre} onChange={(event) => setUserForm((current) => ({ ...current, segundoNombre: event.target.value }))} placeholder="Segundo nombre" />
-                  <input value={userForm.primerApellido} onChange={(event) => setUserForm((current) => ({ ...current, primerApellido: event.target.value }))} placeholder="Primer apellido" />
-                  <input value={userForm.segundoApellido} onChange={(event) => setUserForm((current) => ({ ...current, segundoApellido: event.target.value }))} placeholder="Segundo apellido" />
-                  <input value={userForm.nombreCompleto} onChange={(event) => setUserForm((current) => ({ ...current, nombreCompleto: event.target.value }))} placeholder="Nombre completo *" />
-                  <input value={userForm.telefono} onChange={(event) => setUserForm((current) => ({ ...current, telefono: event.target.value }))} placeholder="Telefono *" />
-                  <input value={userForm.correo} onChange={(event) => setUserForm((current) => ({ ...current, correo: event.target.value }))} placeholder="Correo electronico *" />
-                  <input value={userForm.nombreUsuario} onChange={(event) => setUserForm((current) => ({ ...current, nombreUsuario: event.target.value }))} placeholder="Usuario *" />
-                  <input type="password" value={userForm.contrasena} onChange={(event) => setUserForm((current) => ({ ...current, contrasena: event.target.value }))} placeholder="Contrasena *" />
-                </div>
-              </div>
-
-              <div className="form-section">
-                <h3>Roles iniciales</h3>
-                <div className="check-grid">
-                  {roles.map((role) => (
-                    <label key={role.id} className="check-tile">
-                      <input
-                        type="checkbox"
-                        checked={userForm.roleIds.includes(String(role.id))}
-                        onChange={() => toggleUserRole(String(role.id))}
-                      />
-                      <span>{role.nombre}</span>
-                      <small>{role.descripcion}</small>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </form>
-
-            <aside className="surface access-panel">
-              <div className="surface-title">
-                <h2>Asignacion de accesos</h2>
-                <button type="button" onClick={handleAssignRoles} disabled={!selectedUserId}>Aplicar roles</button>
-              </div>
-              <select value={selectedUserId ?? ''} onChange={(event) => handleSelectUser(Number(event.target.value))}>
-                <option value="">Selecciona un usuario</option>
-                {users.map((user) => (
-                  <option key={user.id} value={user.id}>{user.nombreCompleto}</option>
-                ))}
-              </select>
-
-              {selectedUser && (
-                <div className="selected-user">
-                  <span className="avatar large">{initials(selectedUser.nombreCompleto)}</span>
-                  <div>
-                    <strong>{selectedUser.nombreCompleto}</strong>
-                    <small>{selectedUser.correo}</small>
-                  </div>
-                </div>
-              )}
-
-              <div className="check-stack">
-                {roles.map((role) => (
-                  <label key={role.id} className="compact-check">
-                    <input
-                      type="checkbox"
-                      checked={selectedUserRoleIds.includes(String(role.id))}
-                      onChange={() => toggleSelectedRole(String(role.id))}
-                    />
-                    <span>{role.nombre}</span>
-                  </label>
-                ))}
-              </div>
-              {session && selectedUserId && <LineasUsuarioPanel key={selectedUserId} token={session.token} userId={selectedUserId} />}
-            </aside>
-
-            <section className="surface full-span">
-              <div className="surface-title">
-                <h2>Lista de usuarios</h2>
-                <span>{users.length} registros</span>
-              </div>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Usuario</th>
-                      <th>Nombre</th>
-                      <th>Correo</th>
-                      <th>Estado</th>
-                      <th>Roles</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {users.map((user) => (
-                      <tr key={user.id}>
-                        <td>{user.nombreUsuario}</td>
-                        <td>{user.nombreCompleto}</td>
-                        <td>{user.correo}</td>
-                        <td><span className="state-badge">{user.estado}</span></td>
-                        <td>{user.roles.join(', ') || 'Sin roles'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </section>
+        {view === 'usuarios' && session && (
+          <UsuariosView token={session.token} notify={notify} usuarioActual={session.user.id} roles={roles} lineas={lineasNegocio} identificationTypes={identificationTypes} permisos={session.user.permissions} />
         )}
 
         {view === 'configuracion' && (
-          <section className="surface config-surface">
-            <div className="config-tabs">
-              {(['roles', 'permisos', 'modulos', 'salarios', 'fianzas', 'apariencia'] as ConfigTab[]).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  className={configTab === tab ? 'tab-button active' : 'tab-button'}
-                  onClick={() => setConfigTab(tab)}
-                >
-                  {tab === 'salarios' ? 'Salario Mínimo / IVA' : tab === 'fianzas' ? 'Tipos de Fianzas' : tab}
-                </button>
-              ))}
-            </div>
+          <section className="modulo">
+            {TABS_SEGURIDAD.includes(configTab)
+              ? <ModuloHeader titulo="Roles y permisos" descripcion="Qué pantallas ve cada rol en el menú y qué puede hacer en ellas." />
+              : <ModuloHeader titulo="Configuración" descripcion="Apariencia de este navegador y valores generales del sistema." />}
+            <ModuloTabs<ConfigTab> valor={configTab} onChange={setConfigTab}
+              tabs={Object.fromEntries((TABS_SEGURIDAD.includes(configTab) ? TABS_SEGURIDAD : TABS_CONFIGURACION.filter((tab) => tab === 'apariencia' || puedeVer(tab === 'salarios' ? 'parametros' : tab))).map((tab) => [tab, NOMBRE_TAB[tab]]))} />
 
             {configTab === 'roles' && session && (
               <RolePermissionsEditor
@@ -8557,24 +8224,24 @@ function App() {
             {configTab === 'modulos' && (
               <div className="config-grid modules-config">
                 <form className="form-section clean" onSubmit={handleCreateModule}>
-                  <h2>Crear modulo</h2>
+                  <h2>Crear módulo</h2>
                   <input value={moduleForm.nombre} onChange={(event) => setModuleForm((current) => ({ ...current, nombre: event.target.value }))} placeholder="Empresas" />
-                  <input value={moduleForm.descripcion} onChange={(event) => setModuleForm((current) => ({ ...current, descripcion: event.target.value }))} placeholder="Descripcion" />
-                  <button type="submit" disabled={loading}>Guardar modulo</button>
+                  <input value={moduleForm.descripcion} onChange={(event) => setModuleForm((current) => ({ ...current, descripcion: event.target.value }))} placeholder="Descripción" />
+                  <button type="submit" disabled={loading}>Guardar módulo</button>
                 </form>
 
                 <form className="form-section clean" onSubmit={handleCreateSubmodule}>
-                  <h2>Crear submodulo</h2>
+                  <h2>Crear submódulo</h2>
                   <select value={submoduleForm.idModulo} onChange={(event) => setSubmoduleForm((current) => ({ ...current, idModulo: event.target.value }))}>
-                    <option value="">Modulo padre</option>
+                    <option value="">Módulo padre</option>
                     {catalogModules.map((module) => (
                       <option key={module.id} value={module.id}>{module.nombre}</option>
                     ))}
                   </select>
                   <input value={submoduleForm.nombre} onChange={(event) => setSubmoduleForm((current) => ({ ...current, nombre: event.target.value }))} placeholder="Registro de usuarios" />
                   <input value={submoduleForm.link} onChange={(event) => setSubmoduleForm((current) => ({ ...current, link: event.target.value }))} placeholder="/usuarios/registro" />
-                  <input value={submoduleForm.descripcion} onChange={(event) => setSubmoduleForm((current) => ({ ...current, descripcion: event.target.value }))} placeholder="Descripcion" />
-                  <button type="submit" disabled={loading}>Guardar submodulo</button>
+                  <input value={submoduleForm.descripcion} onChange={(event) => setSubmoduleForm((current) => ({ ...current, descripcion: event.target.value }))} placeholder="Descripción" />
+                  <button type="submit" disabled={loading}>Guardar submódulo</button>
                 </form>
 
                 <div className="module-board">
@@ -8582,7 +8249,7 @@ function App() {
                     <article key={module.id} className="module-card">
                       <header>
                         <strong>{module.nombre}</strong>
-                        <span>{module.submodules.length} submodulos</span>
+                        <span>{module.submodules.length} submódulos</span>
                       </header>
                       <p>{module.descripcion}</p>
                       <div className="submodule-list">
@@ -8602,7 +8269,7 @@ function App() {
             {configTab === 'apariencia' && (
               <div className="appearance-grid">
                 <section className="form-section clean">
-                  <h2>Modo de visualizacion</h2>
+                  <h2>Modo de visualización</h2>
                   <div className="segmented-control">
                     <button
                       type="button"
@@ -8650,8 +8317,8 @@ function App() {
                   <div className="preview-content">
                     <span className="section-kicker">Vista previa</span>
                     <h2>{activePalette.name}</h2>
-                    <p>La seleccion se guarda en este navegador y actualiza el panel administrativo al instante.</p>
-                    <button type="button">Accion principal</button>
+                    <p>La selección se guarda en este navegador y actualiza el panel administrativo al instante.</p>
+                    <button type="button">Acción principal</button>
                   </div>
                 </section>
               </div>
@@ -8668,62 +8335,62 @@ function App() {
         )}
 
         {view === 'salarios' && session && (
-          <section className="surface" style={{ padding: '24px' }}>
+          <section className="modulo">
             <ParametrosFinancierosView token={session.token} notify={notify} />
           </section>
         )}
 
         {view === 'fianzas' && session && (
-          <section className="surface" style={{ padding: '24px' }}>
+          <section className="modulo">
             <TiposFianzasView token={session.token} notify={notify} />
           </section>
         )}
 
-        {view === 'utilitarios' && session?.user.permissions.includes('utilitarios:read') && (
-          <section className="surface" style={{ padding: '24px' }}>
+        {view === 'utilitarios' && session && puedeVer('utilitarios') && (
+          <section className="modulo">
             <UtilitariosView token={session.token} notify={notify} puedeEditar={session.user.permissions.includes('utilitarios:config')} />
           </section>
         )}
 
-        {view === 'recaudo' && session?.user.permissions.includes('recaudo:read') && (
-          <section className="surface" style={{ padding: '24px' }}>
+        {view === 'recaudo' && session && puedeVer('recaudo') && (
+          <section className="modulo">
             <RecaudoView token={session.token} notify={notify} permisos={session.user.permissions} />
           </section>
         )}
 
-        {view === 'reportes' && session?.user.permissions.includes('creditos:read') && (
-          <section className="surface" style={{ padding: '24px' }}>
+        {view === 'reportes' && session && puedeVer('reportes') && (
+          <section className="modulo">
             <ReporteCreditosView token={session.token} notify={notify} />
           </section>
         )}
 
         {view === 'superadmin' && session?.user.permissions.includes('superadmin:config') && (
-          <section className="surface" style={{ padding: '24px' }}>
+          <section className="modulo">
             <SuperAdminView token={session.token} notify={notify} />
           </section>
         )}
 
         {view === 'bancos' && session && (
-          <section className="surface" style={{ padding: '24px' }}>
+          <section className="modulo">
             <EntidadesBancariasView token={session.token} notify={notify} />
             <CuentasEgresoPanel token={session.token} notify={notify} />
           </section>
         )}
 
         {view === 'tasas' && session && (
-          <section className="surface" style={{ padding: '24px' }}>
+          <section className="modulo">
             <TasasInteresView token={session.token} notify={notify} />
           </section>
         )}
 
         {view === 'plazos' && session && (
-          <section className="surface" style={{ padding: '24px' }}>
+          <section className="modulo">
             <PlazosPagoView token={session.token} notify={notify} />
           </section>
         )}
 
         {view === 'formatos' && session && (
-          <section className="surface" style={{ padding: '24px' }}>
+          <section className="modulo">
             <FormatosCreditoView
               token={session.token}
               notify={notify}

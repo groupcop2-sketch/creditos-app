@@ -421,7 +421,7 @@ export const DocuSignStateMachine: React.FC<Props> = ({
               disabled={loading}
               onClick={() => handleSimulate('OPEN')}
               style={{
-                background: '#0284c7',
+                background: 'var(--color-primary)',
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: '8px',

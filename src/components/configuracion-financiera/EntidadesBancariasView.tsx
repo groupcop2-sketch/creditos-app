@@ -131,11 +131,11 @@ export const EntidadesBancariasView: React.FC<Props> = ({ token, notify }) => {
         <div className="module-actions">
           <button type="button" className="btn-secondary-action" onClick={handleExportCSV}>
             <Download size={16} />
-            <span>DESCARGAR</span>
+            <span>Descargar</span>
           </button>
           <button type="button" className="btn-primary-action" onClick={openCreateModal}>
             <Plus size={16} />
-            <span>CREAR</span>
+            <span>Nueva entidad</span>
           </button>
         </div>
       </div>
@@ -150,7 +150,7 @@ export const EntidadesBancariasView: React.FC<Props> = ({ token, notify }) => {
             onClick={() => setDensity((d) => (d === 'normal' ? 'compact' : d === 'compact' ? 'spacious' : 'normal'))}
           >
             <SlidersHorizontal size={15} />
-            <span>DENSIDAD: {density.toUpperCase()}</span>
+            <span>Densidad: {{ normal: 'normal', compact: 'compacta', spacious: 'amplia' }[density]}</span>
           </button>
           <div className="toolbar-badge">{filteredBancos.length} registros</div>
         </div>

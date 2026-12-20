@@ -42,7 +42,7 @@ export const AppTopBar: React.FC<AppTopBarProps> = ({
   };
 
   const getFriendlyName = (name?: string | null) => {
-    if (!name) return 'Edwin Capdevilla';
+    if (!name) return 'Usuario';
     const parts = name.trim().split(/\s+/);
     if (parts.length <= 2) {
       return parts.map((p) => p[0].toUpperCase() + p.slice(1).toLowerCase()).join(' ');
@@ -55,12 +55,12 @@ export const AppTopBar: React.FC<AppTopBarProps> = ({
   };
 
   const getDisplayRole = (roles?: string[] | null) => {
-    if (!roles || roles.length === 0) return 'Analista de crédito';
+    if (!roles || roles.length === 0) return '';
     const r = roles[0];
     return r[0].toUpperCase() + r.slice(1).toLowerCase();
   };
 
-  const fullName = currentUser?.fullName || 'Edwin Capdevilla';
+  const fullName = currentUser?.fullName || 'Usuario';
   const friendlyName = getFriendlyName(currentUser?.fullName);
   const displayRole = getDisplayRole(currentUser?.roles);
 

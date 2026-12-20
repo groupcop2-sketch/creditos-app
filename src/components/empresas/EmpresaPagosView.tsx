@@ -9,6 +9,7 @@ import { descargar, errorMsg, periodos, Pill, REPORTE } from '../recaudo/recaudo
 
 type Pago = { idCredito: number; valor: number; novedad: string };
 type PeriodoEmpresa = {
+  lineaId: number | null; cuentas: Array<{ lineaId: number; linea: string; consecutivo: string }>;
   periodo: string; nombre: string; novedades: Record<string, string>; puedeReportar: boolean; formato: string | null;
   cuenta: { consecutivo: string; total: number; detalle: Array<{ idCredito: number; consecutivo: string; identificacion: string; nombre: string; total: number }> } | null;
   reporte: (ReporteEmpresa & { pagos: Pago[] }) | null;
@@ -21,6 +22,8 @@ const numero = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits:
 export const EmpresaPagosView: React.FC<{ token: string; user: SecurityUser }> = ({ token, user }) => {
   const branding = useBranding();
   const [periodo, setPeriodo] = useState(hoy().slice(0, 7));
+  /** Business line of the chosen notice; null = the first one. */
+  const [lineaId, setLineaId] = useState<number | null>(null);
   const [data, setData] = useState<PeriodoEmpresa | null>(null);
   const [valores, setValores] = useState<Record<number, { valor: string; novedad: string }>>({});
   const [fechaGiro, setFechaGiro] = useState(hoy());
@@ -47,11 +50,11 @@ export const EmpresaPagosView: React.FC<{ token: string; user: SecurityUser }> =
   useEffect(() => {
     let vigente = true;
     setData(null);
-    request<PeriodoEmpresa>(`${E}/periodos/${periodo}`, {}, token)
+    request<PeriodoEmpresa>(`${E}/periodos/${periodo}${lineaId ? `?lineaId=${lineaId}` : ''}`, {}, token)
       .then((d) => { if (vigente) mostrar(d); })
       .catch((e) => { if (vigente) fallo(e, 'No se pudo cargar el periodo'); });
     return () => { vigente = false; };
-  }, [token, periodo, fallo]);
+  }, [token, periodo, lineaId, fallo]);
 
   const detalle = data?.cuenta?.detalle ?? [];
   const pagos: Pago[] = detalle.map((d) => ({ idCredito: d.idCredito, valor: parseMoney(valores[d.idCredito]?.valor || '0'), novedad: valores[d.idCredito]?.novedad ?? '' }));
@@ -63,7 +66,7 @@ export const EmpresaPagosView: React.FC<{ token: string; user: SecurityUser }> =
     if (!file) return;
     setBusy(true);
     try {
-      const c = await request<Conciliacion>(`${E}/leer-archivo`, { method: 'POST', body: JSON.stringify({ periodo, texto: await leerArchivo(file) }) }, token);
+      const c = await request<Conciliacion>(`${E}/leer-archivo`, { method: 'POST', body: JSON.stringify({ periodo, lineaId: data?.lineaId, texto: await leerArchivo(file) }) }, token);
       const leidos = c.items.filter((i) => i.fila != null && i.idCredito != null && i.resultado !== 'DUPLICADO');
       const porCredito = new Map(leidos.map((i) => [i.idCredito, i]));
       setValores(Object.fromEntries(detalle.map((d) => {
@@ -84,7 +87,7 @@ export const EmpresaPagosView: React.FC<{ token: string; user: SecurityUser }> =
   const enviar = async () => {
     setBusy(true);
     try {
-      mostrar(await request<PeriodoEmpresa>(`${E}/reportes`, { method: 'POST', body: JSON.stringify({ periodo, fechaGiro, observacion: observacion || null, pagos }) }, token));
+      mostrar(await request<PeriodoEmpresa>(`${E}/reportes`, { method: 'POST', body: JSON.stringify({ periodo, lineaId: data?.lineaId, fechaGiro, observacion: observacion || null, pagos }) }, token));
       setAviso({ texto: `Reporte enviado a ${branding.nombreComercial} por ${money(total)}.`, tono: 'success' });
     } catch (e) { fallo(e, 'No se pudo enviar el reporte'); }
     finally { setBusy(false); }
@@ -101,6 +104,11 @@ export const EmpresaPagosView: React.FC<{ token: string; user: SecurityUser }> =
               {periodos().map((p) => <option key={p} value={p}>{nombrePeriodo(p)}</option>)}
             </select>
           </label>
+          {(data?.cuentas.length ?? 0) > 1 && <label className="rec-field"><span>Línea de crédito</span>
+            <select value={data?.lineaId ?? ''} disabled={busy} onChange={(e) => { setAviso({ texto: '', tono: 'info' }); setLineaId(Number(e.target.value)); }}>
+              {data!.cuentas.map((c) => <option key={c.lineaId} value={c.lineaId}>{c.linea} · {c.consecutivo}</option>)}
+            </select>
+          </label>}
           {data?.cuenta && <div className="rec-field"><span>Cuenta de cobro</span><strong className="rec-static">{data.cuenta.consecutivo} · {money(data.cuenta.total)}</strong></div>}
           {reporte && <div className="rec-field"><span>Último reporte</span><span className="rec-static"><Pill tone={REPORTE[reporte.estado][1]}>{REPORTE[reporte.estado][0]}</Pill> {fecha(reporte.fecha)}</span></div>}
         </div>

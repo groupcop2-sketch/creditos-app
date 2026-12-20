@@ -1,5 +1,5 @@
 import React from 'react';
-import { money, type DetalleCobro, type ReporteEmpresa, type ResumenPeriodo } from './recaudo.api';
+import { money, type DetalleCobro, type EmpresaPeriodo, type ReporteEmpresa, type ResumenPeriodo } from './recaudo.api';
 
 export type Tab = 'resumen' | 'cobro' | 'carga' | 'formatos' | 'cierre';
 export type Notify = (text: string, tone?: 'info' | 'success' | 'warning' | 'error') => void;
@@ -12,11 +12,18 @@ export type Ctx = {
   resumen: ResumenPeriodo | null;
   reportes: ReporteEmpresa[];
   recargar: () => Promise<void>;
-  ir: (tab: Tab, empresaId?: number) => void;
+  ir: (tab: Tab, empresaId?: number, lineaId?: number) => void;
   empresaId: number | null;
-  setEmpresaId: (id: number | null) => void;
+  lineaId: number | null;
+  elegir: (empresaId: number, lineaId?: number | null) => void;
   puede: (permiso: string) => boolean;
   cerrado: boolean;
+};
+
+/** The company and business line being worked on; the first one of the period by default. */
+export const filaElegida = (ctx: Ctx): EmpresaPeriodo | null => {
+  const filas = ctx.resumen?.empresas ?? [];
+  return filas.find((e) => e.id === ctx.empresaId && e.lineaId === ctx.lineaId) ?? filas.find((e) => e.id === ctx.empresaId) ?? filas[0] ?? null;
 };
 
 /** From next month back one year. */
@@ -42,12 +49,14 @@ export function descargar(blob: Blob, nombre: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export const EmpresaSelect: React.FC<{ id: string; value: number | null; onChange: (id: number) => void; empresas: Array<{ id: number; nombre: string; extra?: string }> }> = ({ id, value, onChange, empresas }) => (
+type OpcionEmpresa = { id: number; lineaId?: number; linea?: string; nombre: string; extra?: string };
+const clave = (e: { id: number; lineaId?: number | null }) => `${e.id}-${e.lineaId ?? ''}`;
+export const EmpresaSelect: React.FC<{ id: string; value: { id: number; lineaId?: number } | null; onChange: (id: number, lineaId?: number) => void; empresas: OpcionEmpresa[] }> = ({ id, value, onChange, empresas }) => (
   <label className="rec-field" htmlFor={id}>
     <span>Empresa</span>
-    <select id={id} value={value ?? ''} onChange={(e) => onChange(Number(e.target.value))}>
+    <select id={id} value={value ? clave(value) : ''} onChange={(e) => { const x = empresas.find((o) => clave(o) === e.target.value); if (x) onChange(x.id, x.lineaId); }}>
       <option value="" disabled>Selecciona una empresa</option>
-      {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}{e.extra ? ` (${e.extra})` : ''}</option>)}
+      {empresas.map((e) => <option key={clave(e)} value={clave(e)}>{e.nombre}{e.linea ? ` · ${e.linea}` : ''}{e.extra ? ` (${e.extra})` : ''}</option>)}
     </select>
   </label>
 );

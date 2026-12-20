@@ -166,7 +166,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
         </div>
         <div className="module-actions">
           <button type="button" className="btn-primary-action" onClick={openCreateModal}>
-            <Plus size={16} /> CREAR
+            <Plus size={16} /> Nueva fianza
           </button>
         </div>
       </div>
@@ -228,7 +228,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
               </tr>
             ) : paginatedFianzas.length === 0 ? (
               <tr>
-                <td colSpan={3} style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
+                <td colSpan={3} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
                   No se encontraron tipos de fianzas registradas
                 </td>
               </tr>
@@ -245,7 +245,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
                     }}
                   >
                     <td>
-                      <strong style={{ color: '#0f172a', fontWeight: 700, letterSpacing: '0.01em' }}>
+                      <strong style={{ fontWeight: 650 }}>
                         {fianza.nombre}
                       </strong>
                     </td>
@@ -285,7 +285,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
       {/* Footer matching Screenshot 1 */}
       <div className="table-pagination-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>
+          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600 }}>
             {selectedFianzaId !== null ? '1 fila seleccionada' : '0 filas seleccionadas'}
           </span>
         </div>
@@ -319,7 +319,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
         <div className="modal-backdrop">
           <div className="modal-dialog modal-md" style={{ maxWidth: '680px', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
             <div className="modal-header">
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>Fianza</h3>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)' }}>Fianza</h3>
               <button type="button" className="btn-close-modal" onClick={() => setModalOpen(false)}>
                 <X size={18} />
               </button>
@@ -329,7 +329,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
               <div className="modal-body" style={{ overflowY: 'auto', flex: 1, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 {/* Nombre * */}
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.35rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                     Nombre *
                   </label>
                   <input
@@ -341,12 +341,12 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
                     style={{
                       width: '100%',
                       padding: '0.65rem 0.85rem',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--border-color)',
                       borderRadius: '8px',
                       fontSize: '0.92rem',
                       fontWeight: 600,
-                      color: '#0f172a',
-                      background: '#ffffff'
+                      color: 'var(--text-main)',
+                      background: 'var(--bg-surface)'
                     }}
                   />
                 </div>
@@ -364,7 +364,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
                       width: '30px',
                       height: '30px',
                       borderRadius: '50%',
-                      background: '#0284c7',
+                      background: 'var(--color-primary)',
                       color: '#ffffff',
                       border: 'none',
                       display: 'inline-grid',
@@ -380,7 +380,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
                 {/* Dynamic List of Qualifications matching Screenshot 2 */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                   {calificaciones.length === 0 ? (
-                    <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b', fontStyle: 'italic', textAlign: 'center', padding: '1rem' }}>
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center', padding: '1rem' }}>
                       No hay calificaciones agregadas. Haz clic en (+) para agregar categorías.
                     </p>
                   ) : (
@@ -392,15 +392,15 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
                           gridTemplateColumns: '1.6fr 1fr auto',
                           gap: '0.75rem',
                           alignItems: 'flex-end',
-                          background: idx % 2 === 0 ? '#f8fafc' : '#ffffff',
+                          background: 'var(--bg-soft)',
                           padding: '0.5rem 0.65rem',
                           borderRadius: '8px',
-                          border: '1px solid #f1f5f9'
+                          border: '1px solid var(--border-subtle)'
                         }}
                       >
                         {/* Letra * */}
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.25rem' }}>
+                          <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
                             Letra *
                           </label>
                           <input
@@ -412,7 +412,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
                             style={{
                               width: '100%',
                               padding: '0.5rem 0.75rem',
-                              border: '1px solid #cbd5e1',
+                              border: '1px solid var(--border-color)',
                               borderRadius: '6px',
                               fontSize: '0.88rem',
                               fontWeight: 600,
@@ -423,7 +423,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
 
                         {/* Porcentaje * */}
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.25rem' }}>
+                          <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
                             Porcentaje *
                           </label>
                           <input
@@ -438,7 +438,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
                             style={{
                               width: '100%',
                               padding: '0.5rem 0.75rem',
-                              border: '1px solid #cbd5e1',
+                              border: '1px solid var(--border-color)',
                               borderRadius: '6px',
                               fontSize: '0.88rem',
                               fontWeight: 700,
@@ -474,7 +474,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
               </div>
 
               {/* Footer with ACTUALIZAR / GUARDAR button matching Screenshot 2 */}
-              <div className="modal-footer" style={{ borderTop: '1px solid #e2e8f0', padding: '1rem 1.5rem', background: '#f8fafc' }}>
+              <div className="modal-footer" style={{ borderTop: '1px solid var(--border-color)', padding: '1rem 1.5rem', background: 'var(--bg-soft)' }}>
                 <button
                   type="submit"
                   disabled={saving}
@@ -483,7 +483,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
                     alignItems: 'center',
                     gap: '0.5rem',
                     padding: '0.65rem 1.6rem',
-                    background: '#02569b',
+                    background: 'var(--color-primary)',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
@@ -514,7 +514,7 @@ export const TiposFianzasView: React.FC<Props> = ({ token, notify }) => {
               </button>
             </div>
             <div className="modal-body">
-              <p style={{ margin: 0, fontSize: '0.9rem', color: '#475569' }}>
+              <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                 ¿Estás seguro de que deseas eliminar este tipo de fianza y todas sus calificaciones asociadas?
               </p>
             </div>
