@@ -1,15 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { api, type EmpresaRow, type FianzaItem, type PlazoPagoItem, type SimulacionCredito } from '../../api';
+import { api, type CatalogosSimulacion, type SimulacionCredito } from '../../api';
 import { incorporarPorcentajeCalificacion } from './fianzaSimulacion';
-
-type LineaSimulacion = {
-  id: number;
-  nombre: string;
-  montoMinimo: number | null;
-  montoMaximo: number | null;
-  plazoMinimo: number | null;
-  plazoMaximo: number | null;
-};
 
 interface CreditSimulationViewProps {
   token: string;
@@ -30,10 +21,10 @@ const formatPercent = (value?: number | null) => {
 };
 
 export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ token }) => {
-  const [empresas, setEmpresas] = useState<EmpresaRow[]>([]);
-  const [lineas, setLineas] = useState<LineaSimulacion[]>([]);
-  const [plazos, setPlazos] = useState<PlazoPagoItem[]>([]);
-  const [fianzas, setFianzas] = useState<FianzaItem[]>([]);
+  const [empresas, setEmpresas] = useState<CatalogosSimulacion['empresas']>([]);
+  const [lineas, setLineas] = useState<CatalogosSimulacion['lineas']>([]);
+  const [plazos, setPlazos] = useState<CatalogosSimulacion['plazos']>([]);
+  const [fianzas, setFianzas] = useState<CatalogosSimulacion['fianzas']>([]);
   const [catalogError, setCatalogError] = useState('');
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
   const [loadingLineas, setLoadingLineas] = useState(false);
@@ -50,51 +41,17 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
   const [calcError, setCalcError] = useState('');
   const [calculating, setCalculating] = useState(false);
 
-  const cargarLineas = async (): Promise<LineaSimulacion[]> => {
-    try {
-      const productos = await api.listProductosCredito(token);
-      const activas = productos.filter((item) => item.activo !== false);
-      const fuente = activas.length > 0 ? activas : productos;
-      if (fuente.length > 0) {
-        return fuente.map((item) => ({
-          id: item.id,
-          nombre: [item.consecutivo, item.nombre].filter(Boolean).join(' - '),
-          montoMinimo: item.montoMinimo,
-          montoMaximo: item.montoMaximo,
-          plazoMinimo: item.plazoMinimo,
-          plazoMaximo: item.plazoMaximo
-        }));
-      }
-    } catch {
-      // El catálogo de créditos no exige el permiso de productos.
-    }
-    const catalogs = await api.listCreditosCatalogs(token);
-    return catalogs.productos.map((item) => ({
-      id: item.id,
-      nombre: item.nombre,
-      montoMinimo: null,
-      montoMaximo: null,
-      plazoMinimo: null,
-      plazoMaximo: null
-    }));
-  };
-
   useEffect(() => {
     let active = true;
     setLoadingCatalogs(true);
     setLoadingLineas(true);
-    Promise.all([
-      api.listEmpresas(token),
-      api.listPlazos(token, 'MESES'),
-      api.listFianzas(token),
-      cargarLineas()
-    ]).then(([empresaRows, plazoRows, fianzaRows, lineaRows]) => {
+    api.catalogosSimulacion(token).then((data) => {
       if (!active) return;
-      setEmpresas(empresaRows);
-      setPlazos(plazoRows.filter((item) => item.activo && item.unidad === 'MESES'));
-      setFianzas(fianzaRows.filter((item) => item.activo));
-      setLineas(lineaRows);
-      setCatalogError(lineaRows.length ? '' : 'No hay líneas de crédito registradas.');
+      setEmpresas(data.empresas);
+      setPlazos(data.plazos);
+      setFianzas(data.fianzas);
+      setLineas(data.lineas);
+      setCatalogError(data.lineas.length ? '' : 'No hay líneas de crédito registradas.');
     }).catch((error: unknown) => {
       if (!active) return;
       setCatalogError(error instanceof Error ? error.message : 'No se pudieron cargar los filtros de simulación');

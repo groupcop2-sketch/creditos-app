@@ -9428,3 +9428,4 @@ input, select, textarea { border-radius: 7px; box-shadow: none; }
 .reporte-desglose table :is(th, td) { padding: 9px 8px; }
 @media (min-width: 1101px) { .requests-metrics:has(> :nth-child(6)) { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .workspace > .credit-top-bar { margin: -16px -16px 14px; padding: 8px 16px; width: calc(100% + 32px); } }
+.request-drawer .muted-note, .request-drawer .compact-check { font-size: 13px; }

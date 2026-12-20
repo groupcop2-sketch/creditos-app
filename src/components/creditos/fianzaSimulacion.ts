@@ -219,13 +219,9 @@ async function cargarContexto(token: string, productoId: number) {
   const key = `${productoId}`;
   let pending = contextoCache.get(key);
   if (!pending) {
-    pending = Promise.all([
-      api.listProductoAtributos(token, productoId),
-      api.listProductosCreditoCatalogs(token),
-      api.listParametrosFinancieros(token)
-    ]).then(([atributos, catalogs, parametros]) => ({
+    pending = api.contextoSimulacion(token, productoId).then(({ atributos, formulas, parametros }) => ({
       atributos,
-      formulas: catalogs.tiposCalculo,
+      formulas,
       smlmv: parametroVigente(parametros, 'SMLMV') ?? parametroVigente(parametros, 'SMMLV') ?? 0,
       iva: parametroVigente(parametros, 'IVA') ?? 0
     }));

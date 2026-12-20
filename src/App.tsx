@@ -1448,6 +1448,10 @@ function App() {
   useEffect(() => {
     if (!session) return;
     api.me(session.token).then((user) => {
+      if (user.vendedor) {
+        localStorage.setItem('creditos.user', JSON.stringify(user));
+        return window.location.reload();
+      }
       if (JSON.stringify(user.permissions) === JSON.stringify(session.user.permissions)) return;
       localStorage.setItem('creditos.user', JSON.stringify(user));
       setSession({ token: session.token, user });

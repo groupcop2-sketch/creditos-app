@@ -17,8 +17,8 @@ export type SecurityUser = {
   permissions: string[];
   /** Login of a payroll company: only reports payments. */
   empresa?: { id: number; nombre: string } | null;
-  /** Login of a seller: only sees the state of their credits. */
-  vendedor?: { id: number; nombre: string } | null;
+  /** Login of a seller: only sees the state of their credits. Without id, nobody linked it to a seller yet. */
+  vendedor?: { id: number | null; nombre: string } | null;
 };
 
 export type UsuarioEmpresaRow = { id: number; nombre: string; usuario: string; correo: string; estado: string | null };
@@ -662,6 +662,13 @@ export type CalificacionFianzaItem = {
   id?: number;
   letra: string;
   porcentaje: number;
+};
+
+export type CatalogosSimulacion = {
+  empresas: Array<{ id: number; razonSocial: string }>;
+  plazos: PlazoPagoItem[];
+  fianzas: FianzaItem[];
+  lineas: Array<{ id: number; nombre: string; montoMinimo: number | null; montoMaximo: number | null; plazoMinimo: number | null; plazoMaximo: number | null }>;
 };
 
 export type FianzaItem = {
@@ -1705,6 +1712,10 @@ export const api = {
   createSubmodule: (token: string, body: CreateSubmoduleBody) =>
     request<CatalogSubmodule>('/api/v1/security/submodulos', { method: 'POST', body: JSON.stringify(body) }, token),
   listLineasNegocio: (token: string) => request<LineaNegocio[]>('/api/v1/security/lineas-negocio', {}, token),
+  listAsesoresUsuarios: (token: string) =>
+    request<Array<{ id: number; nombre: string; codigo: string | null; idUsuario: number | null }>>('/api/v1/security/usuarios/asesores', {}, token),
+  updateAsesorUsuario: (token: string, userId: number, comercialId: number | null) =>
+    request<{ updated: boolean }>(`/api/v1/security/usuarios/${userId}/asesor`, { method: 'PUT', body: JSON.stringify({ comercialId }) }, token),
   getLineasUsuario: (token: string, userId: number) => request<number[]>(`/api/v1/security/usuarios/${userId}/lineas-negocio`, {}, token),
   updateLineasUsuario: (token: string, userId: number, lineaIds: number[]) =>
     request<{ updated: boolean }>(`/api/v1/security/usuarios/${userId}/lineas-negocio`, { method: 'PUT', body: JSON.stringify({ lineaIds }) }, token),
@@ -1819,6 +1830,9 @@ export const api = {
     return request<ReporteCreditos>(`/api/v1/creditos/reporte${query.size ? `?${query}` : ''}`, {}, token);
   },
   listCreditos: (token: string) => request<CreditoRow[]>('/api/v1/creditos', {}, token),
+  catalogosSimulacion: (token: string) => request<CatalogosSimulacion>('/api/v1/creditos/simulacion/catalogos', {}, token),
+  contextoSimulacion: (token: string, productoId: number) =>
+    request<{ atributos: ProductoAtributoRow[]; formulas: FormulaCalculoRow[]; parametros: ParametroFinancieroRow[] }>(`/api/v1/creditos/simulacion/productos/${productoId}`, {}, token),
   simularCredito: (token: string, body: unknown) => request<SimulacionCredito>('/api/v1/creditos/simular', { method: 'POST', body: JSON.stringify(body) }, token),
   listLineasSimulacion: (token: string, idEmpresa?: number) =>
     request<Array<{ id: number; nombre: string; montoMinimo: number | null; montoMaximo: number | null; plazoMinimo: number | null; plazoMaximo: number | null }>>(

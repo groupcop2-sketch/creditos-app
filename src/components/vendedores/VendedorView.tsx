@@ -3,6 +3,8 @@ import { RefreshCw } from 'lucide-react';
 import { request, type SecurityUser } from '../../api';
 import { FeedbackAlert } from '../../FeedbackAlert';
 import { AppExterna, salir } from '../empresas/AppExterna';
+import { CreditSimulationView } from '../creditos/CreditSimulationView';
+import { ModuloTabs } from '../layout/ModuloHeader';
 import { fecha, money } from '../recaudo/recaudo.api';
 import { errorMsg, Pill } from '../recaudo/recaudo.shared';
 
@@ -18,9 +20,10 @@ type MisCreditos = {
 const TONO: Record<Grupo, string> = { PROCESO: 'info', APROBADA: 'good', DESEMBOLSADA: 'good', PAGADA: 'neutral', RECHAZADA: 'bad' };
 const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** The whole app for a seller login: the state of their own credits, read only. */
+/** The whole app for a seller login: the state of their own credits, read only, and the simulator when the role has it. */
 export const VendedorView: React.FC<{ token: string; user: SecurityUser }> = ({ token, user }) => {
   const [data, setData] = useState<MisCreditos | null>(null);
+  const [tab, setTab] = useState<'creditos' | 'simulacion'>('creditos');
   const [grupo, setGrupo] = useState<Grupo | ''>('');
   const [busqueda, setBusqueda] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,6 +49,8 @@ export const VendedorView: React.FC<{ token: string; user: SecurityUser }> = ({ 
 
   return (
     <AppExterna titulo={user.vendedor?.nombre} subtitulo="Estado de tus créditos">
+      {user.permissions.includes('menu:simulacion') && <ModuloTabs<'creditos' | 'simulacion'> tabs={{ creditos: 'Mis créditos', simulacion: 'Simulador' }} valor={tab} onChange={setTab} />}
+      {tab === 'simulacion' ? <CreditSimulationView token={token} /> : <>
       <FeedbackAlert message={error} tone="error" onDismiss={() => setError('')} />
       <section className="rec-panel">
         <div className="vend-filtros" role="group" aria-label="Filtrar por estado">
@@ -80,6 +85,7 @@ export const VendedorView: React.FC<{ token: string; user: SecurityUser }> = ({ 
           </li>
         ))}
       </ul>
+      </>}
     </AppExterna>
   );
 };

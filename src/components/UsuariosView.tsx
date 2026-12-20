@@ -35,6 +35,8 @@ export const UsuariosView: React.FC<Props> = ({ token, notify, usuarioActual, ro
   const [form, setForm] = useState<Form>(VACIO);
   const [roleIds, setRoleIds] = useState<number[]>([]);
   const [lineaIds, setLineaIds] = useState<number[]>([]);
+  const [asesores, setAsesores] = useState<Awaited<ReturnType<typeof api.listAsesoresUsuarios>>>([]);
+  const [asesorId, setAsesorId] = useState('');
   const [busy, setBusy] = useState(false);
   const [aviso, setAviso] = useState<{ texto: string; tono: FeedbackTone }>({ texto: '', tono: 'error' });
   const puede = (p: string) => permisos.includes(`usuarios:${p}`);
@@ -55,6 +57,8 @@ export const UsuariosView: React.FC<Props> = ({ token, notify, usuarioActual, ro
   const abrir = async (u: UserRow | 'nuevo') => {
     setAviso({ texto: '', tono: 'error' });
     if (u === 'nuevo') {
+      if (puede('assign-roles')) setAsesores(await api.listAsesoresUsuarios(token).catch(() => []));
+      setAsesorId('');
       setForm({ ...VACIO, idTipoIdentificacion: String(identificationTypes[0]?.id ?? '') });
       setRoleIds([]);
       setLineaIds([]);
@@ -64,7 +68,10 @@ export const UsuariosView: React.FC<Props> = ({ token, notify, usuarioActual, ro
     setBusy(true);
     try {
       // Loaded before opening: saving must not clear lines that were never shown.
-      setLineaIds(puede('assign-roles') ? await api.getLineasUsuario(token, u.id) : []);
+      const [suyas, lista] = puede('assign-roles') ? await Promise.all([api.getLineasUsuario(token, u.id), api.listAsesoresUsuarios(token)]) : [[], []];
+      setLineaIds(suyas);
+      setAsesores(lista);
+      setAsesorId(String(lista.find((a) => a.idUsuario === u.id)?.id ?? ''));
       setForm({
         idTipoIdentificacion: String(u.idTipoIdentificacion), identificacion: u.identificacion, primerNombre: u.primerNombre, segundoNombre: u.segundoNombre ?? '',
         primerApellido: u.primerApellido ?? '', segundoApellido: u.segundoApellido ?? '', correo: u.correo, telefono: u.telefono, nombreUsuario: u.nombreUsuario, contrasena: ''
@@ -89,11 +96,13 @@ export const UsuariosView: React.FC<Props> = ({ token, notify, usuarioActual, ro
         const { id } = await api.createUser(token, { ...datos, contrasena, roleIds });
         creado = true;
         if (puede('assign-roles') && lineaIds.length) await api.updateLineasUsuario(token, id, lineaIds);
+        if (asesorId) await api.updateAsesorUsuario(token, id, Number(asesorId));
       } else {
         await api.updateUser(token, editando.id, datos);
         if (contrasena) await api.updatePassword(token, editando.id, contrasena);
         if (puede('assign-roles')) {
           await api.updateUserRoles(token, editando.id, roleIds);
+          await api.updateAsesorUsuario(token, editando.id, asesorId ? Number(asesorId) : null);
           await api.updateLineasUsuario(token, editando.id, lineaIds);
         }
       }
@@ -103,7 +112,7 @@ export const UsuariosView: React.FC<Props> = ({ token, notify, usuarioActual, ro
       // The user already exists: closing the form keeps a retry from creating it twice.
       if (creado) {
         setEditando(null);
-        notify(`El usuario se creó, pero sin líneas de negocio: ${errorMsg(e, 'vuelve a intentarlo desde Editar')}`, 'warning');
+        notify(`El usuario se creó, pero faltó guardar sus líneas o su asesor: ${errorMsg(e, 'vuelve a intentarlo desde Editar')}`, 'warning');
       } else setAviso({ texto: errorMsg(e, 'No se pudo guardar el usuario'), tono: 'error' });
     } finally {
       await cargar().catch(() => undefined);
@@ -214,6 +223,17 @@ export const UsuariosView: React.FC<Props> = ({ token, notify, usuarioActual, ro
             </div>
           </>}
           {puede('assign-roles') && <>
+            <h3 className="drawer-group">Asesor comercial</h3>
+            <p className="muted-note">Solo para el rol Vendedor: verá únicamente los créditos de este asesor.</p>
+            <label className="request-drawer-field"><span>Asesor asociado</span>
+              <select value={asesorId} onChange={(e) => setAsesorId(e.target.value)}>
+                <option value="">Ninguno</option>
+                {asesores.map((a) => {
+                  const ocupado = a.idUsuario !== null && (editando === 'nuevo' || a.idUsuario !== editando.id);
+                  return <option key={a.id} value={a.id} disabled={ocupado}>{a.nombre}{a.codigo ? ` (${a.codigo})` : ''}{ocupado ? ' · ya tiene usuario' : ''}</option>;
+                })}
+              </select>
+            </label>
             <h3 className="drawer-group">Líneas de negocio</h3>
             <p className="muted-note">Sin ninguna marcada, el usuario ve todas las líneas.</p>
             <div className="check-stack dos">
