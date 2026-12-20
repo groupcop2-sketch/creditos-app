@@ -1174,7 +1174,9 @@ function App() {
   const [carteraFilters, setCarteraFilters] = useState({ fechaInicio: '', fechaFin: '', idEmpresa: '', idProducto: '', idSocio: '', estado: '', idLineaNegocio: '' });
   const [apiStatus, setApiStatus] = useState('Conectando a la API...');
   const [view, setView] = useState<ViewKey>('dashboard');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  // On a phone the menu is a drawer over the screen: it starts closed and closes after choosing.
+  const esMovil = () => window.matchMedia('(max-width: 860px)').matches;
+  const [sidebarOpen, setSidebarOpen] = useState(() => !esMovil());
   const [configTab, setConfigTab] = useState<ConfigTab>('roles');
   const [authForm, setAuthForm] = useState<AuthFormState>({ username: '', password: '' });
   const [portalRegisterForm, setPortalRegisterForm] = useState<PortalRegisterFormState>(initialPortalRegisterForm);
@@ -1658,7 +1660,7 @@ function App() {
     const primera = menuVisible(puedeVer)[0]?.items[0].codigo;
     if (!primera) return;
     handleNavigateMenu(primera);
-    setSidebarOpen(true);
+    setSidebarOpen(!esMovil());
   }, [session, catalogModules, pantallaPermitida]);
 
   useEffect(() => {
@@ -5032,7 +5034,7 @@ function App() {
     setShowRadicarForm(false);
     setProductosCreditoTab(tab);
     setView(`modulo:${creditModule.id}`);
-    if (!options?.keepSidebarOpen) setSidebarOpen(false);
+    if (!options?.keepSidebarOpen || esMovil()) setSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
@@ -5053,7 +5055,7 @@ function App() {
     } else {
       setView(VISTA_MENU[codigo]);
     }
-    setSidebarOpen(codigo === 'dashboard');
+    setSidebarOpen(codigo === 'dashboard' && !esMovil());
   };
 
   const breadcrumbInfo = useMemo(() => {
@@ -5541,6 +5543,7 @@ function App() {
         onLogout={handleLogout}
         branding={branding}
       />
+      {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Cerrar menú" onClick={() => setSidebarOpen(false)} />}
 
       <main className="workspace">
           <AppTopBar
