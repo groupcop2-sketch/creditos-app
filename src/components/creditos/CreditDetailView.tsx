@@ -337,7 +337,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
             {quickActionsOpen && <div className="credit-actions-menu" id={actionsId} role="menu" aria-label="Acciones del crédito" ref={actionsMenu}>
               <span className="credit-actions-menu-title">ACCIONES</span>
               <button type="button" role="menuitem" className="credit-actions-option featured" disabled={loading || firmaBloqueada} title={firmaBloqueada ? firmaBloqueadaTitle : undefined} onClick={() => { setQuickActionsOpen(false); onOpenSendDocumentsModal(); }}><span className="credit-actions-icon"><Mail size={22} /></span><span><strong>Enviar documentos al correo</strong><small>Se enviará un enlace seguro al cliente</small></span><ChevronRight size={17} /></button>
-              <button type="button" role="menuitem" className="credit-actions-option" disabled={!envelope} onClick={() => { setQuickActionsOpen(false); setActiveTab('docusign'); }}><span className="credit-actions-icon"><RefreshCw size={21} /></span><span><strong>Trazabilidad DocuSign</strong><small>{envelope ? 'Consulta el estado de firma' : 'Disponible después del primer envío'}</small></span><ChevronRight size={17} /></button>
+              <button type="button" role="menuitem" className="credit-actions-option" disabled={!envelope} onClick={() => { setQuickActionsOpen(false); setActiveTab('docusign'); }}><span className="credit-actions-icon"><RefreshCw size={21} /></span><span><strong>Trazabilidad de firma</strong><small>{envelope ? 'Consulta el estado de firma' : 'Disponible después del primer envío'}</small></span><ChevronRight size={17} /></button>
               {envelope?.estado === 'COMPLETED' && onDownloadSignedPdf && <button type="button" role="menuitem" className="credit-actions-option" disabled={loading} onClick={() => { setQuickActionsOpen(false); void onDownloadSignedPdf(envelope.envelopeId); }}><span className="credit-actions-icon"><Download size={21} /></span><span><strong>Descargar PDF firmado</strong><small>Obtén los documentos completados</small></span><ChevronRight size={17} /></button>}
               <div className="credit-actions-separator" />
               <button type="button" role="menuitem" className="credit-actions-option" onClick={() => { setQuickActionsOpen(false); setShowHistorialModal(true); }}><span className="credit-actions-icon"><History size={22} /></span><span><strong>Ver historial de acciones</strong><small>Registro de actividades</small></span><ChevronRight size={17} /></button>
@@ -473,7 +473,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
                 className={`stage-tab-btn ${activeTab === 'docusign' ? 'active' : ''}`}
                 onClick={() => setActiveTab('docusign')}
               >
-                🔄 Firma electrónica (DocuSign)
+                🔄 Firma electrónica (ZapSign)
               </button>
             )}
           </div>

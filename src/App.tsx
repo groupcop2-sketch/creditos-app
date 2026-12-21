@@ -1607,7 +1607,7 @@ function App() {
                   : view === 'financieras'
                     ? 'Financieras & Integraciones'
                     : view === 'docusign'
-                      ? 'Firmas Digitales & Pagarés (DocuSign)'
+                      ? 'Firmas Digitales & Pagarés (ZapSign)'
                       : selectedModule?.nombre ?? 'Modulo';
   const pageKicker =
     view === 'dashboard'
@@ -4978,7 +4978,7 @@ function App() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `DOCUSIGN_FIRMADO_${envelopeId.slice(0, 8)}.pdf`;
+      a.download = `DOCUMENTOS_FIRMADOS_${envelopeId.slice(0, 8)}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

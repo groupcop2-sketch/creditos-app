@@ -141,7 +141,7 @@ export const DocuSignFirmasView: React.FC<Props> = ({ token }) => {
     } catch (err) {
       setActionMessage({
         type: 'error',
-        text: err instanceof Error ? err.message : 'Error al crear el sobre DocuSign'
+        text: err instanceof Error ? err.message : 'Error al crear el envío a firma'
       });
     } finally {
       setCreating(false);
@@ -186,7 +186,7 @@ export const DocuSignFirmasView: React.FC<Props> = ({ token }) => {
 
   return (
     <div className="docusign-module-container modulo">
-      <ModuloHeader titulo="Firmas y pagarés" descripcion={`Pagaré con carta de instrucciones y contrato de mutuo, enviados a firma por DocuSign (${config?.authServer || 'account-d.docusign.com'}).`}
+      <ModuloHeader titulo="Firmas y pagarés" descripcion={`Pagaré con carta de instrucciones y contrato de mutuo, enviados a firma por ZapSign (${config?.authServer || 'account-d.docusign.com'}).`}
         accion={{ texto: 'Nuevo envío a firma', onClick: () => { setShowCreateModal(true); if (creditsList.length > 0) handleSelectCredit(creditsList[0].id); } }} />
 
       <div className="requests-metrics cuatro">
@@ -247,7 +247,7 @@ export const DocuSignFirmasView: React.FC<Props> = ({ token }) => {
       {/* Main Envelopes Table */}
       <section className="rec-panel flush">
         <div className="rec-tscroll"><table className="rec-table">
-          <thead><tr><th>Sobre DocuSign</th><th>Crédito</th><th>Firmante / Deudor</th><th>Documentos</th><th>Estado</th><th>Fechas</th><th /></tr></thead>
+          <thead><tr><th>Envío ZapSign</th><th>Crédito</th><th>Firmante / Deudor</th><th>Documentos</th><th>Estado</th><th>Fechas</th><th /></tr></thead>
           <tbody>
             {filteredEnvelopes.length === 0 ? (
               <tr>
@@ -439,7 +439,7 @@ export const DocuSignFirmasView: React.FC<Props> = ({ token }) => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '6px' }}>
-                    Correo Electrónico (Notificación DocuSign) *
+                    Correo Electrónico (enlace de firma) *
                   </label>
                   <input
                     type="email"
@@ -470,7 +470,7 @@ export const DocuSignFirmasView: React.FC<Props> = ({ token }) => {
                 marginBottom: '16px'
               }}>
                 <span style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '10px' }}>
-                  Documentos a incluir en el sobre DocuSign:
+                  Documentos a incluir en el envío a firma (se unen en un solo PDF; el pagaré va aparte):
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.85rem', color: 'var(--text-main)', cursor: 'pointer' }}>
@@ -540,7 +540,7 @@ export const DocuSignFirmasView: React.FC<Props> = ({ token }) => {
                     boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)'
                   }}
                 >
-                  {creating ? 'Generando Documentos y Sobre...' : '🚀 Emitir y Enviar Sobre DocuSign'}
+                  {creating ? 'Generando Documentos y Sobre...' : '🚀 Enviar a firma por ZapSign'}
                 </button>
               </div>
             </form>

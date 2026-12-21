@@ -72,6 +72,8 @@ export const DocuSignStateMachine: React.FC<Props> = ({
   const [showRejectInput, setShowRejectInput] = useState(false);
 
   const isTerminal = ['COMPLETED', 'DECLINED', 'VOIDED', 'EXPIRED'].includes(envelope.estado);
+  // Live ZapSign envelopes change only when the client signs or refuses; the admin can still void them.
+  const sim = envelope.modo === 'SIMULACION';
   const isFailed = ['DECLINED', 'VOIDED', 'EXPIRED'].includes(envelope.estado);
 
   const getStepStatus = (stepKey: DocuSignEstado) => {
@@ -180,7 +182,7 @@ export const DocuSignStateMachine: React.FC<Props> = ({
               fontWeight: 800,
               letterSpacing: '0.5px'
             }}>
-              {envelope.modo === 'SIMULACION' ? '🧪 SIMULACIÓN ACTIVA' : '🟢 DOCUSIGN LIVE'}
+              {envelope.modo === 'SIMULACION' ? '🧪 SIMULACIÓN ACTIVA' : '🟢 ZAPSIGN'}
             </span>
             <span style={{ color: '#94a3b8', fontSize: '0.82rem' }}>
               Crédito <strong style={{ color: '#ffffff' }}>#{envelope.consecutivo}</strong>
@@ -385,10 +387,10 @@ export const DocuSignStateMachine: React.FC<Props> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
           <div>
             <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', color: '#fbbf24' }}>
-              SIMULADOR INTERACTIVO DE EVENTOS DOCUSIGN
+              {sim ? 'SIMULADOR DE FIRMA (SIN ZAPSIGN)' : 'FIRMA EN ZAPSIGN'}
             </span>
             <p style={{ margin: '2px 0 0 0', fontSize: '0.82rem', color: '#cbd5e1' }}>
-              Prueba la transición de estados sin consumir llamadas a producción ni requerir token de cliente.
+              {sim ? 'Prueba la transición de estados sin enviar nada a ZapSign.' : 'El estado se actualiza solo cuando el cliente firma o rechaza en ZapSign.'}
             </p>
           </div>
           {envelope.signUrl && (
@@ -415,7 +417,7 @@ export const DocuSignStateMachine: React.FC<Props> = ({
         </div>
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          {envelope.estado === 'SENT' && (
+          {sim && envelope.estado === 'SENT' && (
             <button
               type="button"
               disabled={loading}
@@ -438,7 +440,7 @@ export const DocuSignStateMachine: React.FC<Props> = ({
             </button>
           )}
 
-          {(envelope.estado === 'SENT' || envelope.estado === 'DELIVERED') && (
+          {sim && (envelope.estado === 'SENT' || envelope.estado === 'DELIVERED') && (
             <button
               type="button"
               disabled={loading}
@@ -464,7 +466,7 @@ export const DocuSignStateMachine: React.FC<Props> = ({
 
           {!isTerminal && (
             <>
-              <button
+              {sim && <button
                 type="button"
                 disabled={loading}
                 onClick={() => setShowRejectInput(!showRejectInput)}
@@ -483,7 +485,7 @@ export const DocuSignStateMachine: React.FC<Props> = ({
                 }}
               >
                 <XCircle size={16} /> Simular Rechazo por el Deudor
-              </button>
+              </button>}
 
               <button
                 type="button"
