@@ -762,6 +762,10 @@ export type DocuSignConfig = {
   estadosMaquina: DocuSignEstado[];
 };
 
+export type TipoDocumentoFirma = 'PAGARE' | 'CONTRATO' | 'CARTA_INSTRUCCIONES' | 'AUTORIZACION_DESCUENTO' | 'SEGURO_VIDA' | 'CONOCIMIENTO_CLIENTE' | 'AUTORIZACION_CENTRALES';
+/** A document the credit can send to signature: whether its product asks for it and where its format comes from. */
+export type DocumentoParaFirma = { tipo: TipoDocumentoFirma; requerido: boolean; plantilla: 'PUBLICADA' | 'GENERICA' | 'FALTA' };
+
 export type CrearDocuSignEnvelopeInput = {
   creditoId: number;
   firmanteNombre: string;
@@ -770,7 +774,7 @@ export type CrearDocuSignEnvelopeInput = {
   firmanteIdentificacion?: string | null;
   asunto?: string;
   mensaje?: string;
-  documentosTipos?: Array<'PAGARE' | 'CONTRATO' | 'CARTA_INSTRUCCIONES' | 'AUTORIZACION_DESCUENTO' | 'SEGURO_VIDA'>;
+  documentosTipos?: TipoDocumentoFirma[];
 };
 
 export type ValidarEndpointResult = {
@@ -2107,6 +2111,8 @@ export const api = {
   getDocuSignEnvelopeDetail: (token: string, envelopeId: string) =>
     request<DocuSignEnvelopeDetail>(`/api/v1/firmas/docusign/envelopes/${envelopeId}`, {}, token),
 
+  documentosParaFirma: (token: string, creditoId: number) =>
+    request<DocumentoParaFirma[]>(`/api/v1/firmas/docusign/creditos/${creditoId}/documentos`, {}, token),
   createDocuSignEnvelope: (token: string, body: CrearDocuSignEnvelopeInput) =>
     request<DocuSignEnvelopeDetail>('/api/v1/firmas/docusign/envelopes', {
       method: 'POST',

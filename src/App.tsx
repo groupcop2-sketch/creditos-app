@@ -49,6 +49,8 @@ import { AppTopBar } from './components/layout/AppTopBar';
 import {
   api,
   type AddressCatalogs,
+  type DocumentoParaFirma,
+  type TipoDocumentoFirma,
   type AliadoRow,
   type AliadosCatalogs,
   type BancoItem,
@@ -1359,11 +1361,9 @@ function App() {
     firmanteIdentificacion: '',
     asunto: '',
     mensaje: '',
-    includeContrato: true,
-    includeAutorizacion: true,
-    includePagare: true,
-    includeSeguroVida: true
+    tipos: [] as TipoDocumentoFirma[]
   });
+  const [documentosFirma, setDocumentosFirma] = useState<DocumentoParaFirma[] | null>(null);
   const [creditoDesembolsoForm, setCreditoDesembolsoForm] = useState({
     valorDesembolso: '',
     fechaDesembolso: new Date().toISOString().slice(0, 10),
@@ -4916,13 +4916,18 @@ function App() {
       firmanteIdentificacion: clienteIdentificacion,
       asunto: `Firma digital de documentos de crédito - ${consecutivo}`,
       mensaje: `Apreciado(a) ${clienteNombre}, adjuntamos para su firma electrónica el paquete de documentos de su crédito (${consecutivo}).`,
-      includeContrato: true,
-      includeAutorizacion: true,
-      includePagare: true,
-      includeSeguroVida: true
+      tipos: []
     });
     setMessage('');
+    setDocumentosFirma(null);
     setShowSendDocumentsModal(true);
+    // The product decides what goes: its documents start checked (all available ones if it lists none).
+    if (session && selectedCreditoId) api.documentosParaFirma(session.token, selectedCreditoId).then((docs) => {
+      const listos = docs.filter((d) => d.plantilla !== 'FALTA');
+      const delProducto = listos.filter((d) => d.requerido);
+      setDocumentosFirma(docs);
+      setSendDocumentsForm((form) => ({ ...form, tipos: (delProducto.length ? delProducto : listos).map((d) => d.tipo) }));
+    }).catch((error) => { setDocumentosFirma([]); setMessage(error instanceof Error ? error.message : 'No se pudieron cargar los documentos'); });
   };
 
   const handleSendDocumentsSubmit = async (e: FormEvent) => {
@@ -4933,11 +4938,7 @@ function App() {
       return;
     }
 
-    const docsTipos: Array<'PAGARE' | 'CONTRATO' | 'AUTORIZACION_DESCUENTO' | 'SEGURO_VIDA'> = [];
-    if (sendDocumentsForm.includeContrato) docsTipos.push('CONTRATO');
-    if (sendDocumentsForm.includeAutorizacion) docsTipos.push('AUTORIZACION_DESCUENTO');
-    if (sendDocumentsForm.includePagare) docsTipos.push('PAGARE');
-    if (sendDocumentsForm.includeSeguroVida) docsTipos.push('SEGURO_VIDA');
+    const docsTipos = sendDocumentsForm.tipos;
 
     if (docsTipos.length === 0) {
       alert('Selecciona al menos un documento para enviar');
@@ -8416,6 +8417,7 @@ function App() {
 
         {showSendDocumentsModal && <SendDocumentsDrawer
           value={sendDocumentsForm}
+          documentos={documentosFirma}
           creditNumber={selectedCredito?.consecutivo || String(selectedCreditoId || '')}
           busy={sendingDocuments}
           message={message}
