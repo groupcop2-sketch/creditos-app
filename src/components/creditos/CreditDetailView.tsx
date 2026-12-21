@@ -49,6 +49,7 @@ export interface CreditDetailViewProps {
   onOpenDocumento: (idDocumento: number) => Promise<void>;
   onUpdateDocumentoEstado: (idDocumento: number, estado: 'APROBADO' | 'RECHAZADO') => Promise<void>;
   onOpenSendDocumentsModal: (documentoNombre?: string) => void;
+  onVerDocumento: (documentoNombre: string) => void;
   envelope: DocuSignEnvelopeDetail | null;
   onReloadEnvelope?: (envelopeId: string) => Promise<void>;
   onReloadCredito?: (creditoId: number) => Promise<void>;
@@ -130,6 +131,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
   onOpenDocumento,
   onUpdateDocumentoEstado,
   onOpenSendDocumentsModal,
+  onVerDocumento,
   envelope,
   onReloadEnvelope,
   onReloadCredito,
@@ -712,6 +714,13 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
                                     textAlign: 'left'
                                   }}
                                 >
+                                  <button
+                                    type="button"
+                                    style={{ display: 'block', width: '100%', padding: '7px 14px', border: 'none', background: 'none', fontSize: '0.8rem', color: 'var(--text-main)', cursor: 'pointer', textAlign: 'left', fontWeight: 600 }}
+                                    onClick={() => { setOpenDocMenuId(null); onVerDocumento(item.documento); }}
+                                  >
+                                    👁 Ver documento a enviar
+                                  </button>
                                   {!isDocSigned && (
                                     <button
                                       type="button"

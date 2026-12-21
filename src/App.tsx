@@ -7330,6 +7330,12 @@ function App() {
                   onOpenDocumento={handleOpenCreditoDocumento}
                   onUpdateDocumentoEstado={handleUpdateCreditoDocumento}
                   onOpenSendDocumentsModal={handleOpenSendDocumentsModal}
+                  onVerDocumento={(documento) => {
+                    if (!session || !selectedCreditoId) return;
+                    api.vistaPreviaDocumento(session.token, selectedCreditoId, documento)
+                      .then((blob) => openDocument(blob, documento))
+                      .catch((error) => setMessage(error instanceof Error ? error.message : 'No se pudo generar el documento'));
+                  }}
                   envelope={creditoEnvelope}
                   onReloadEnvelope={reloadCreditoEnvelope}
                   onReloadCredito={reloadCreditoDetalle}

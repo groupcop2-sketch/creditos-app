@@ -1996,6 +1996,13 @@ export const api = {
     request<FirmaCreditoRow>('/api/v1/firmas', { method: 'POST', body: JSON.stringify(body) }, token),
   updateFirmaEstado: (token: string, firmaId: number, estado: string) =>
     request<FirmaCreditoRow>(`/api/v1/firmas/${firmaId}/estado`, { method: 'PATCH', body: JSON.stringify({ estado }) }, token),
+  vistaPreviaDocumento: async (token: string, creditoId: number, documento: string) => {
+    const response = await fetch(`${API_URL}/api/v1/firmas/docusign/creditos/${creditoId}/vista-previa?documento=${encodeURIComponent(documento)}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { message?: string } | null)?.message || 'No se pudo generar el documento');
+    return response.blob();
+  },
   getFirmaPdfFirmado: async (token: string, firmaId: number) => {
     const response = await fetch(`${API_URL}/api/v1/firmas/${firmaId}/pdf-firmado`, {
       headers: { Authorization: `Bearer ${token}` }
