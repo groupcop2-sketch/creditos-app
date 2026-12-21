@@ -3,6 +3,7 @@ import { RolePermissionsEditor } from './components/RolePermissionsEditor';
 import { PermissionsCatalog } from './components/PermissionsCatalog';
 import { SuperAdminView } from './components/SuperAdminView';
 import { RecaudoView } from './components/recaudo/RecaudoView';
+import { ContabilidadView } from './components/contabilidad/ContabilidadView';
 import { ReporteCreditosView } from './components/reportes/ReporteCreditosView';
 import { UtilitariosView } from './components/utilitarios/UtilitariosView';
 import { EmpleadosEmpresaPanel } from './components/empresas/EmpleadosEmpresaPanel';
@@ -44,7 +45,7 @@ import { CreditRequestDrawer } from './components/creditos/CreditRequestDrawer';
 import { CreditRequestsView } from './components/creditos/CreditRequestsView';
 import { CreditDetailView } from './components/creditos/CreditDetailView';
 import { CreditSimulationView } from './components/creditos/CreditSimulationView';
-import { AppSidebar, codigoDeTab, creditSubmodules, menuVisible, type ProductosCreditoTab } from './components/layout/AppSidebar';
+import { AppSidebar, codigoContabilidad, codigoDeTab, contabilidadSubmodules, contabilidadVisibles, creditSubmodules, menuVisible, type ContabilidadTab, type ProductosCreditoTab } from './components/layout/AppSidebar';
 import { AppTopBar } from './components/layout/AppTopBar';
 import {
   api,
@@ -102,7 +103,7 @@ import {
 import { UsuariosView } from './components/UsuariosView';
 import { ModuloHeader, ModuloTabs } from './components/layout/ModuloHeader';
 
-type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'reportes' | 'utilitarios' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
+type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'contabilidad' | 'reportes' | 'utilitarios' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
 type ConfigTab = 'roles' | 'permisos' | 'modulos' | 'salarios' | 'fianzas' | 'apariencia';
 type EmpresaTab = 'registro' | 'directorio' | 'empleados';
 type SociosTab = 'registro' | 'directorio' | 'inversiones';
@@ -1145,7 +1146,7 @@ function normalizeDateInput(value: string) {
 
 /** Screen each menu entry opens; the ones not listed open a module or a tab. */
 const VISTA_MENU: Record<string, ViewKey> = {
-  dashboard: 'dashboard', recaudo: 'recaudo', reportes: 'reportes', usuarios: 'usuarios', utilitarios: 'utilitarios', superadmin: 'superadmin',
+  dashboard: 'dashboard', recaudo: 'recaudo', contabilidad: 'contabilidad', reportes: 'reportes', usuarios: 'usuarios', utilitarios: 'utilitarios', superadmin: 'superadmin',
   parametros: 'salarios', fianzas: 'fianzas', formatos: 'formatos', tasas: 'tasas', financieras: 'financieras', plazos: 'plazos', bancos: 'bancos', firmas: 'docusign'
 };
 const MODULO_MENU: Record<string, string[]> = { aliados: ['aliado'], comerciales: ['comercial', 'vendedor', 'libranz'], empresas: ['empresa', 'pagadur'], socios: ['socio'] };
@@ -1284,6 +1285,7 @@ function App() {
   const [libranzeras, setLibranzeras] = useState<LibranzeraRow[]>([]);
   const [comerciales, setComerciales] = useState<ComercialRow[]>([]);
   const [productosCreditoTab, setProductosCreditoTab] = useState<ProductosCreditoTab>('general');
+  const [contabilidadTab, setContabilidadTab] = useState<ContabilidadTab>('comprobantes');
   const [tblAtributosList, setTblAtributosList] = useState<TblAtributoItem[]>(INITIAL_TBL_ATRIBUTOS);
   const [customFormulas, setCustomFormulas] = useState<string[]>(INITIAL_FORMULAS_CATALOG);
   const [tblAtributoForm, setTblAtributoForm] = useState<TblAtributoFormState>(initialTblAtributoForm);
@@ -1516,7 +1518,8 @@ function App() {
     : isComercialesModule ? 'comerciales'
     : view === 'configuracion' ? (TABS_SEGURIDAD.includes(configTab) ? 'roles' : 'configuracion')
     : Object.keys(VISTA_MENU).find((codigo) => VISTA_MENU[codigo] === view) ?? null;
-  const pantallaPermitida = menuActivo === 'creditos' ? puedeVer(codigoDeTab(productosCreditoTab)) : !menuActivo || puedeVer(menuActivo);
+  const pantallaPermitida = menuActivo === 'creditos' ? puedeVer(codigoDeTab(productosCreditoTab))
+    : menuActivo === 'contabilidad' ? puedeVer(codigoContabilidad(contabilidadTab)) : !menuActivo || puedeVer(menuActivo);
   const selectedProductoCredito = productosCredito.find((producto) => producto.id === selectedProductoCreditoId);
   const selectedProductoEtapa = productoEtapas.find((etapa) => etapa.id === selectedProductoEtapaId);
   const selectedCredito = creditos.find((credito) => credito.id === selectedCreditoId);
@@ -5039,11 +5042,23 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
+  const handleNavigateContabilidadTab = (tab: ContabilidadTab) => {
+    setContabilidadTab(tab);
+    setView('contabilidad');
+    if (esMovil()) setSidebarOpen(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
   const handleNavigateMenu = (codigo: string) => {
     setSelectedCreditoId(null);
     if (codigo === 'creditos') {
       const tab = creditSubmodules.find((item) => puedeVer(codigoDeTab(item.key)));
       if (tab) handleNavigateCreditTab(tab.key, { keepSidebarOpen: true });
+      return;
+    }
+    if (codigo === 'contabilidad') {
+      const tab = contabilidadVisibles(puedeVer)[0];
+      if (tab) handleNavigateContabilidadTab(tab.key);
       return;
     }
     if (codigo === 'roles' || codigo === 'configuracion') {
@@ -5062,6 +5077,9 @@ function App() {
   const breadcrumbInfo = useMemo(() => {
     if (view === 'dashboard') {
       return { root: 'Dashboard', current: 'Panel gerencial' };
+    }
+    if (view === 'contabilidad') {
+      return { root: 'Contabilidad', current: contabilidadSubmodules.find((t) => t.key === contabilidadTab)?.label ?? '' };
     }
     if (isProductosCreditoModule) {
       if (selectedCreditoId !== null && selectedCredito) {
@@ -5134,6 +5152,7 @@ function App() {
     view,
     isProductosCreditoModule,
     productosCreditoTab,
+    contabilidadTab,
     selectedCreditoId,
     selectedCredito,
     isEmpresasModule,
@@ -5540,6 +5559,8 @@ function App() {
         onNavigate={handleNavigateMenu}
         creditTab={productosCreditoTab}
         onNavigateCreditTab={handleNavigateCreditTab}
+        contabilidadTab={contabilidadTab}
+        onNavigateContabilidadTab={handleNavigateContabilidadTab}
         activeUser={activeUser}
         onLogout={handleLogout}
         branding={branding}
@@ -8362,13 +8383,19 @@ function App() {
 
         {view === 'utilitarios' && session && puedeVer('utilitarios') && (
           <section className="modulo">
-            <UtilitariosView token={session.token} notify={notify} puedeEditar={session.user.permissions.includes('utilitarios:config')} />
+            <UtilitariosView token={session.token} notify={notify} puedeEditar={session.user.permissions.includes('utilitarios:config')} permisos={session.user.permissions} />
           </section>
         )}
 
         {view === 'recaudo' && session && puedeVer('recaudo') && (
           <section className="modulo">
             <RecaudoView token={session.token} notify={notify} permisos={session.user.permissions} />
+          </section>
+        )}
+
+        {view === 'contabilidad' && session && puedeVer(codigoContabilidad(contabilidadTab)) && (
+          <section className="modulo">
+            <ContabilidadView token={session.token} notify={notify} permisos={session.user.permissions} tab={contabilidadTab} onTab={setContabilidadTab} />
           </section>
         )}
 

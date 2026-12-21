@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Database, Lock, Pencil, Plus, Search, X } from 'lucide-react';
 import { request } from '../../api';
+import { movimientosApi, type Catalogo } from '../contabilidad/contabilidad.api';
+import { CatalogoPanel } from '../contabilidad/ConfiguracionTab';
 
 type Campo = { col: string; label: string; max: number; requerido?: boolean; mayus?: boolean; ancho?: 'corto' };
 type CatalogoResumen = { key: string; titulo: string; descripcion: string; grupo: string; sistema: boolean; total: number; activos: number };
@@ -10,7 +12,15 @@ type Detalle = {
   total: number;
   filas: Fila[];
 };
-type Props = { token: string; notify: (text: string, tone?: 'info' | 'success' | 'warning' | 'error') => void; puedeEditar: boolean };
+type Props = { token: string; notify: (text: string, tone?: 'info' | 'success' | 'warning' | 'error') => void; puedeEditar: boolean; permisos: string[] };
+
+// Tipos de comprobante viven en ms-contable-app (otra API, clave de texto): se muestran aquí con el editor contable.
+const TIPOS_COMPROBANTE = 'contabilidad:tipos-comprobante';
+const resumenTipos = (filas: Catalogo[]): CatalogoResumen => ({
+  key: TIPOS_COMPROBANTE, titulo: 'Tipos de comprobante', grupo: 'Contabilidad', sistema: false,
+  descripcion: 'Tipos de los comprobantes contables (CD, NC, RC, CE, CC…), cada uno con su numeración.',
+  total: filas.length, activos: filas.filter((f) => f.activo).length
+});
 
 const U = '/api/v1/utilitarios/catalogos';
 const api = {
@@ -28,8 +38,16 @@ const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 const msg = (e: unknown, f: string) => (e instanceof Error && e.message ? e.message : f);
 
 /** Lookup tables behind the app's combos: add, rename and deactivate options without touching the database. */
-export const UtilitariosView: React.FC<Props> = ({ token, notify, puedeEditar }) => {
-  const [catalogos, setCatalogos] = useState<CatalogoResumen[]>([]);
+export const UtilitariosView: React.FC<Props> = ({ token, notify, puedeEditar, permisos }) => {
+  const [catalogosBase, setCatalogos] = useState<CatalogoResumen[]>([]);
+  const verContable = permisos.includes('contabilidad:read');
+  const [tipos, setTipos] = useState<CatalogoResumen | null>(null);
+  useEffect(() => {
+    if (!verContable) return;
+    movimientosApi.catalogo(token, 'tipos-comprobante').then((f) => setTipos(resumenTipos(f))).catch(() => setTipos(null)); // sin ms-contable-app no se lista
+  }, [token, verContable]);
+  // El grupo Contabilidad va antes de las tablas del sistema
+  const catalogos = tipos ? [...catalogosBase.filter((c) => !c.sistema), tipos, ...catalogosBase.filter((c) => c.sistema)] : catalogosBase;
   const [key, setKey] = useState<string | null>(null);
   const [filtroLista, setFiltroLista] = useState('');
   const [detalle, setDetalle] = useState<Detalle | null>(null);
@@ -48,7 +66,7 @@ export const UtilitariosView: React.FC<Props> = ({ token, notify, puedeEditar })
   useEffect(() => { void cargarCatalogos(); }, [cargarCatalogos]);
 
   const cargar = useCallback(async () => {
-    if (!key) return;
+    if (!key || key === TIPOS_COMPROBANTE) return;
     setCargando(true);
     try { setDetalle(await api.opciones(token, key, q.trim(), padre)); }
     catch (e) { notify(msg(e, 'No se pudo cargar la tabla'), 'error'); }
@@ -165,6 +183,11 @@ export const UtilitariosView: React.FC<Props> = ({ token, notify, puedeEditar })
         </nav>
       </aside>
 
+      {key === TIPOS_COMPROBANTE ? (
+        <section className="roles-editor" aria-label="Tipos de comprobante">
+          <CatalogoPanel token={token} notify={notify} puedeConfigurar={permisos.includes('contabilidad:configuracion')} tipo="tipos-comprobante" onCargado={(f) => setTipos(resumenTipos(f))} />
+        </section>
+      ) : (
       <section className="roles-editor" aria-label={cat?.titulo ?? 'Tabla'}>
         {!cat ? <div className="roles-empty"><Database size={32} aria-hidden="true" /><p>Cargando tablas…</p></div> : (
           <>
@@ -244,6 +267,7 @@ export const UtilitariosView: React.FC<Props> = ({ token, notify, puedeEditar })
           </>
         )}
       </section>
+      )}
     </div>
   );
 };

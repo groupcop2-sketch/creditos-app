@@ -1586,10 +1586,10 @@ export type CertificadosCredito = {
   tipos: Array<{ tipo: TipoCertificado; titulo: string; descripcion: string; disponible: boolean; motivo: string | null; nombreArchivo: string }>;
 };
 
-export async function request<T>(path: string, options: RequestInit = {}, token?: string) {
+export async function request<T>(path: string, options: RequestInit = {}, token?: string, baseUrl = API_URL) {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       ...options,
       headers: {
         // Fastify rejects a JSON content-type with an empty body (DELETE, POST without data)
