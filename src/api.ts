@@ -762,7 +762,7 @@ export type DocuSignConfig = {
   estadosMaquina: DocuSignEstado[];
 };
 
-export type TipoDocumentoFirma = 'PAGARE' | 'CONTRATO' | 'CARTA_INSTRUCCIONES' | 'AUTORIZACION_DESCUENTO' | 'SEGURO_VIDA' | 'CONOCIMIENTO_CLIENTE' | 'AUTORIZACION_CENTRALES';
+export type TipoDocumentoFirma = 'PAGARE' | 'CONTRATO' | 'CARTA_INSTRUCCIONES' | 'AUTORIZACION_DESCUENTO' | 'SEGURO_VIDA' | 'CONOCIMIENTO_CLIENTE' | 'AUTORIZACION_CENTRALES' | 'CONTRATO_FIANZA' | 'PAPELERIA';
 /** A document the credit can send to signature: whether its product asks for it and where its format comes from. */
 export type DocumentoParaFirma = { tipo: TipoDocumentoFirma; requerido: boolean; plantilla: 'PUBLICADA' | 'GENERICA' | 'FALTA' };
 

@@ -19,6 +19,8 @@ const DOCUMENTO: Record<TipoDocumentoFirma, { title: string; tone: string }> = {
   AUTORIZACION_DESCUENTO: { title: 'Autorización de descuento', tone: 'purple' },
   CONOCIMIENTO_CLIENTE: { title: 'Conocimiento del cliente y condiciones', tone: 'blue' },
   AUTORIZACION_CENTRALES: { title: 'Autorización de consulta en centrales', tone: 'purple' },
+  CONTRATO_FIANZA: { title: 'Contrato de fianza (Coophumana)', tone: 'blue' },
+  PAPELERIA: { title: 'Papelería Coophumana (afiliación, fianza y pagaré)', tone: 'green' },
   SEGURO_VIDA: { title: 'Seguro de vida deudores', tone: 'orange' },
   CARTA_INSTRUCCIONES: { title: 'Carta de instrucciones', tone: 'green' }
 };
