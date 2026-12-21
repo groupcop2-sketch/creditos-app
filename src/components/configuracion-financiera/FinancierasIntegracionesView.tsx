@@ -523,7 +523,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                               setSelectedFinancieraId(f.id_financiera);
                               setActiveTab('integraciones');
                             }}
-                            title="Configurar Integraciones (Jumio, DocuSign)"
+                            title="Configurar Integraciones (Jumio, ZapSign)"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -639,7 +639,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
             <Info size={20} color="#0284c7" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div style={{ fontSize: '13px', color: '#0369a1', lineHeight: '1.5' }}>
               <strong>Regla de Negocio Dinámica:</strong> Cada financiera tiene su propio switch y credenciales de
-              conexión para <strong>Jumio</strong>, <strong>Didit KYC</strong> y <strong>DocuSign</strong>. Si los switches de biometría
+              conexión para <strong>Jumio</strong>, <strong>Didit KYC</strong> y <strong>ZapSign</strong>. Si los switches de biometría
               están apagados o las credenciales no están configuradas, el portal de clientes activará automáticamente la{' '}
               <strong>carga manual de documentos y foto selfie</strong> para las solicitudes de crédito asignadas a esta
               entidad.
@@ -657,7 +657,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                 const integracionRow = integracionesFinanciera.find((r) => r.id_integracion === cat.id_integracion);
                 const form = integracionForms[cat.id_integracion] || {};
                 const isJumio = cat.codigo === 'JUMIO';
-                const isDocuSign = cat.codigo === 'DOCUSIGN';
+                const isZapSign = cat.codigo === 'ZAPSIGN';
                 const isDidit = cat.codigo === 'DIDIT';
                 const isAwsS3 = cat.codigo === 'AWS_S3';
                 const isActive = form.ind_activo ?? false;
@@ -702,7 +702,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                             borderRadius: '10px',
                             background: isJumio
                               ? 'linear-gradient(135deg, #0284c7, #0ea5e9)'
-                              : isDocuSign
+                              : isZapSign
                               ? 'linear-gradient(135deg, #dc2626, #ef4444)'
                               : isDidit
                               ? 'linear-gradient(135deg, #7c3aed, #a855f7)'
@@ -715,7 +715,7 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                             color: '#ffffff'
                           }}
                         >
-                          {isJumio ? <ShieldCheck size={22} /> : isDocuSign ? <FileCheck2 size={22} /> : isDidit ? <ShieldCheck size={22} /> : isAwsS3 ? <Cloud size={22} /> : <Plug size={22} />}
+                          {isJumio ? <ShieldCheck size={22} /> : isZapSign ? <FileCheck2 size={22} /> : isDidit ? <ShieldCheck size={22} /> : isAwsS3 ? <Cloud size={22} /> : <Plug size={22} />}
                         </div>
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -873,14 +873,14 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                         </div>
                       </div>
 
-                      {/* Client ID / Workflow ID / Access Key ID */}
-                      <div>
+                      {/* Client ID / Workflow ID / Access Key ID (ZapSign only uses its token, below) */}
+                      {!isZapSign && <div>
                         <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                          {isAwsS3 ? 'AWS Access Key ID' : isJumio ? 'API Token / Client ID' : isDocuSign ? 'Integration Key (Client ID)' : isDidit ? 'Didit Workflow ID (UUID)' : 'Client ID'}
+                          {isAwsS3 ? 'AWS Access Key ID' : isJumio ? 'API Token / Client ID' : isZapSign ? 'Integration Key (Client ID)' : isDidit ? 'Didit Workflow ID (UUID)' : 'Client ID'}
                         </label>
                         <input
                           type="text"
-                          placeholder={isAwsS3 ? 'Ej: AKIAIOSFODNN7EXAMPLE' : isJumio ? 'Ej: 9b1deb4d-3b7d-4bad-9bdd-...' : isDocuSign ? 'Ej: 7a68e8c8-...' : isDidit ? 'Ej: e42a2607-2f9f-475e-a5b8-0cbfc0213b06' : 'Client ID'}
+                          placeholder={isAwsS3 ? 'Ej: AKIAIOSFODNN7EXAMPLE' : isJumio ? 'Ej: 9b1deb4d-3b7d-4bad-9bdd-...' : isZapSign ? 'Ej: 7a68e8c8-...' : isDidit ? 'Ej: e42a2607-2f9f-475e-a5b8-0cbfc0213b06' : 'Client ID'}
                           value={form.client_id || ''}
                           onChange={(e) =>
                             setIntegracionForms({
@@ -897,18 +897,18 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                             fontFamily: 'monospace'
                           }}
                         />
-                      </div>
+                      </div>}
 
-                      {/* Didit Dedicated API Key */}
-                      {isDidit && (
+                      {/* Didit API Key / ZapSign token (masked) */}
+                      {(isDidit || isZapSign) && (
                         <div>
                           <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                            Didit API Key (x-api-key)
+                            {isZapSign ? 'Token de acceso ZapSign (Ajustes > Integraciones > API ZapSign)' : 'Didit API Key (x-api-key)'}
                           </label>
                           <div style={{ position: 'relative' }}>
                             <input
                               type={showSecret ? 'text' : 'password'}
-                              placeholder="Ej: ddt_sec_..."
+                              placeholder={isZapSign ? 'Pega aquí el token de ZapSign' : 'Ej: ddt_sec_...'}
                               value={form.api_key || ''}
                               onChange={(e) =>
                                 setIntegracionForms({
@@ -952,9 +952,9 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                       )}
 
                       {/* Client Secret / Webhook Secret / AWS Secret Key */}
-                      <div>
+                      {!isZapSign && <div>
                         <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                          {isAwsS3 ? 'AWS Secret Access Key' : isJumio ? 'API Secret / Key' : isDocuSign ? 'Secret Key (HMAC / RSA)' : isDidit ? 'Webhook Secret (HMAC SHA-256)' : 'Client Secret'}
+                          {isAwsS3 ? 'AWS Secret Access Key' : isJumio ? 'API Secret / Key' : isZapSign ? 'Secret Key (HMAC / RSA)' : isDidit ? 'Webhook Secret (HMAC SHA-256)' : 'Client Secret'}
                         </label>
                         <div style={{ position: 'relative' }}>
                           <input
@@ -999,13 +999,13 @@ export const FinancierasIntegracionesView: React.FC<Props> = ({ token, notify, p
                             {showSecret ? <EyeOff size={14} /> : <Eye size={14} />}
                           </button>
                         </div>
-                      </div>
+                      </div>}
 
-                      {/* Account ID / Extra param if DocuSign or AWS S3 */}
-                      {(isDocuSign || isAwsS3) && (
+                      {/* Account ID / Extra param for AWS S3 */}
+                      {isAwsS3 && (
                         <div>
                           <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                            {isAwsS3 ? 'Nombre del Bucket S3' : 'DocuSign Account ID (API GUID)'}
+                            Nombre del Bucket S3
                           </label>
                           <input
                             type="text"
