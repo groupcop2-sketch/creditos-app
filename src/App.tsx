@@ -98,7 +98,8 @@ import {
   type SocioRow,
   type SociosCatalogs,
   type TasaReferenciaItem,
-  type LineaNegocio
+  type LineaNegocio,
+  type PerfilIngreso
 } from './api';
 import { UsuariosView } from './components/UsuariosView';
 import { ModuloHeader, ModuloTabs } from './components/layout/ModuloHeader';
@@ -1182,6 +1183,7 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(() => !esMovil());
   const [configTab, setConfigTab] = useState<ConfigTab>('roles');
   const [authForm, setAuthForm] = useState<AuthFormState>({ username: '', password: '' });
+  const [perfilesIngreso, setPerfilesIngreso] = useState<PerfilIngreso[] | null>(null);
   const [portalRegisterForm, setPortalRegisterForm] = useState<PortalRegisterFormState>(initialPortalRegisterForm);
   const [portalLoginForm, setPortalLoginForm] = useState<PortalLoginFormState>(initialPortalLoginForm);
   const [portalForgotForm, setPortalForgotForm] = useState<PortalForgotFormState>(() => ({
@@ -2540,7 +2542,7 @@ function App() {
     }));
   };
 
-  const handleLogin = async (event: FormEvent) => {
+  const handleLogin = async (event: FormEvent, perfil?: PerfilIngreso['codigo']) => {
     event.preventDefault();
     const username = authForm.username.trim();
     const password = authForm.password;
@@ -2553,7 +2555,12 @@ function App() {
     setLoading(true);
     setMessage('');
     try {
-      const response = await api.login(username, password);
+      const response = await api.loginConPerfil(username, password, perfil);
+      if ('elegirPerfil' in response) {
+        setPerfilesIngreso(response.perfiles);
+        return;
+      }
+      setPerfilesIngreso(null);
       localStorage.setItem('creditos.token', response.token);
       localStorage.setItem('creditos.user', JSON.stringify(response.user));
       // A payroll company or seller login opens its own screen (main.tsx).
@@ -5539,7 +5546,19 @@ function App() {
                 placeholder="••••••••"
               />
             </label>
-            <button type="submit" disabled={loading}>{loading ? 'Ingresando…' : 'Ingresar'}</button>
+            {perfilesIngreso ? (
+              <fieldset className="login-perfiles">
+                <legend>¿Con qué perfil deseas ingresar?</legend>
+                {perfilesIngreso.map((p) => (
+                  <button key={p.codigo} type="button" disabled={loading} onClick={(e) => handleLogin(e, p.codigo)}>
+                    <strong>{p.nombre}</strong><small>{p.detalle}</small>
+                  </button>
+                ))}
+                <button type="button" className="login-perfiles-cancelar" onClick={() => setPerfilesIngreso(null)}>Cambiar usuario</button>
+              </fieldset>
+            ) : (
+              <button type="submit" disabled={loading}>{loading ? 'Ingresando…' : 'Ingresar'}</button>
+            )}
             <FeedbackAlert message={message} tone={messageTone} onDismiss={() => setMessage('')} />
             <p className="login-secure"><Lock size={14} aria-hidden="true" /> Conexión cifrada · Acceso solo para personal autorizado</p>
           </form>

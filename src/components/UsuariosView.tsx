@@ -224,7 +224,7 @@ export const UsuariosView: React.FC<Props> = ({ token, notify, usuarioActual, ro
           </>}
           {puede('assign-roles') && <>
             <h3 className="drawer-group">Asesor comercial</h3>
-            <p className="muted-note">Solo para el rol Vendedor: verá únicamente los créditos de este asesor.</p>
+            <p className="muted-note">Al asociarlo, el usuario verá los créditos de este asesor. Si además tiene otros roles (p. ej. administrador), al ingresar elegirá con qué perfil entrar.</p>
             <label className="request-drawer-field"><span>Asesor asociado</span>
               <select value={asesorId} onChange={(e) => setAsesorId(e.target.value)}>
                 <option value="">Ninguno</option>

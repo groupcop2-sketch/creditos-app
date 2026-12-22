@@ -6,6 +6,10 @@ export type LoginResponse = {
   user: SecurityUser;
 };
 
+/** A user that is seller and also has other roles must pick a profile; the login is repeated with it. */
+export type PerfilIngreso = { codigo: 'interno' | 'vendedor'; nombre: string; detalle: string };
+export type LoginElegirPerfil = { elegirPerfil: true; perfiles: PerfilIngreso[] };
+
 export type SecurityUser = {
   id: number;
   username: string;
@@ -1035,6 +1039,7 @@ export type CreditoRow = {
   empleado: string | null;
   idComercial: number | null;
   comercial: string | null;
+  codigoComercial: string | null;
   identificacionCliente: string;
   nombreCliente: string;
   correoCliente: string | null;
@@ -1694,6 +1699,8 @@ export const api = {
     }, token),
   login: (username: string, password: string) =>
     request<LoginResponse>('/api/v1/security/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  loginConPerfil: (username: string, password: string, perfil?: PerfilIngreso['codigo']) =>
+    request<LoginResponse | LoginElegirPerfil>('/api/v1/security/auth/login', { method: 'POST', body: JSON.stringify({ username, password, perfil }) }),
   me: (token: string) => request<SecurityUser>('/api/v1/security/auth/me', {}, token),
   listUsers: (token: string) => request<UserRow[]>('/api/v1/security/usuarios', {}, token),
   listRoles: (token: string) => request<RoleRow[]>('/api/v1/security/roles', {}, token),
@@ -1830,6 +1837,8 @@ export const api = {
   deleteProductoEtapa: (token: string, productoId: number, etapaId: number) =>
     request<ProductoEtapaRow[]>(`/api/v1/productos-creditos/${productoId}/etapas/${etapaId}`, { method: 'DELETE' }, token),
   listCreditosCatalogs: (token: string) => request<CreditosCatalogs>('/api/v1/creditos/catalogos', {}, token),
+  asignarAsesorCredito: (token: string, creditoId: number, comercialId: number | null) =>
+    request<{ updated: boolean }>(`/api/v1/creditos/${creditoId}/asesor`, { method: 'PUT', body: JSON.stringify({ comercialId }) }, token),
   getReporteCreditos: (token: string, filtros: ReporteCreditosFiltros) => {
     const query = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v) as [string, string][]);
     return request<ReporteCreditos>(`/api/v1/creditos/reporte${query.size ? `?${query}` : ''}`, {}, token);

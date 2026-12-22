@@ -20,6 +20,7 @@ import { DesembolsoPanel } from './DesembolsoPanel';
 import { VisacionPanel } from './VisacionPanel';
 import { CreditoDetallePanel } from './CreditoDetallePanel';
 import { DocumentosAdicionalesPanel } from './DocumentosAdicionalesPanel';
+import { AsignarAsesor } from './AsignarAsesor';
 import { DocuSignStateMachine } from '../docusign/DocuSignStateMachine';
 import { Banknote, Building2, CalendarDays, Check, ChevronDown, ChevronRight, Download, MoreVertical, RefreshCw, ClipboardList, Clock3, FileText, History, Info, LockKeyhole, Mail, MessageSquare, Package, Percent, Phone, Search, ShieldCheck, UserRound, Users, Wallet } from 'lucide-react';
 
@@ -405,7 +406,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
           <section className="credit-applicant-card">
             <h2><Users size={16} />Información del solicitante</h2>
             <div className="credit-applicant-grid">
-              <div className="credit-applicant-identity"><span className="credit-applicant-avatar"><UserRound size={23} /></span><div><strong>{credito.nombreCliente}</strong><small>{credito.identificacionCliente}</small><span className="credit-applicant-tag">CLIENTE</span></div></div>
+              <div className="credit-applicant-identity"><span className="credit-applicant-avatar"><UserRound size={23} /></span><div><strong>{credito.nombreCliente}</strong><small>{credito.identificacionCliente}</small><span className="credit-applicant-tag">CLIENTE</span>{credito.idComercial && <span className="credit-applicant-tag" title={credito.comercial ?? undefined}>ASESOR {credito.codigoComercial || 'SIN CÓDIGO'}{credito.comercial ? ` · ${credito.comercial}` : ''}</span>}{permisos?.includes('creditos:update') && <AsignarAsesor key={credito.id} token={token} creditoId={credito.id} comercialId={credito.idComercial} onAsignado={() => onReloadCredito?.(credito.id)} />}</div></div>
               <div className="credit-applicant-contact"><span><Mail size={13} />{expediente?.perfilCliente?.portal?.correo || credito.correoCliente || '—'}</span><span><Phone size={13} />{expediente?.perfilCliente?.portal?.telefono || credito.telefonoCliente || '—'}</span></div>
               <div className="credit-applicant-company"><Building2 size={21} /><div><strong>{expediente?.perfilCliente?.empresa?.razonSocial || credito.empresa || 'Sin empresa asociada'}</strong><small>NIT {expediente?.perfilCliente?.empresa?.nit || '—'}</small></div></div>
               <div className="credit-applicant-dependents"><Users size={21} /><div><small>Personas a cargo</small><strong>{expediente?.perfilCliente?.empleado?.personasCargo ?? '—'}</strong><small>Vivienda: {expediente?.perfilCliente?.empleado?.tipoVivienda || '—'}</small></div></div>
