@@ -8422,6 +8422,11 @@ tbody tr:hover {
 
 .estudio-history li strong { font-variant-numeric: tabular-nums; }
 .estudio-history li small { grid-column: 2 / -1; color: var(--text-muted); }
+.adicional-acciones { display: inline-flex; gap: 6px; }
+.estudio-history li.is-anulado > span:nth-child(2) { text-decoration: line-through; color: var(--text-muted); }
+.estudio-history li small.adicional-anulacion { color: var(--color-danger); }
+.adicional-anular-form { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+.adicional-anular-form input { flex: 1; }
 
 .chip {
   display: inline-flex;

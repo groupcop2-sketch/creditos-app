@@ -803,7 +803,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
                 <VisacionPanel token={token} creditoId={credito.id} readOnly={readOnly} formatMoney={formatMoney} formatDateTime={formatDateTime} onFirmaHabilitadaChange={setFirmaHabilitada} />
               )}
 
-              <DocumentosAdicionalesPanel token={token} creditoId={credito.id} readOnly={readOnly} formatDateTime={formatDateTime} />
+              <DocumentosAdicionalesPanel token={token} creditoId={credito.id} readOnly={readOnly} puedeAnular={Boolean(permisos?.includes('creditos:update'))} formatDateTime={formatDateTime} />
 
               {/* Observación de la gestión box */}
               {!readOnly && <div className="stage-observation-box">

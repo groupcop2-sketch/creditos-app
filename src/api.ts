@@ -945,6 +945,7 @@ export type DocumentoAdicionalRow = {
   rutaBucket: string | null;
   fecha: string;
   usuario: string | null;
+  anulacion: { fecha: string; motivo: string | null; usuario: string | null } | null;
 };
 
 export type VisacionExtras = {
@@ -1945,6 +1946,8 @@ export const api = {
     if (!response.ok) throw new Error(payload?.message || 'No se pudo cargar el documento');
     return payload as DocumentoAdicionalRow[];
   },
+  anularDocumentoAdicional: (token: string, documentoId: number, motivo: string) =>
+    request<DocumentoAdicionalRow[]>(`/api/v1/creditos/documentos-adicionales/${documentoId}/anular`, { method: 'POST', body: JSON.stringify({ motivo }) }, token),
   getDocumentoAdicionalArchivo: async (token: string, documentoId: number) => {
     const response = await fetch(`${API_URL}/api/v1/creditos/documentos-adicionales/${documentoId}/archivo`, { headers: { Authorization: `Bearer ${token}` } });
     if (!response.ok) throw new Error('No se pudo abrir el documento');
