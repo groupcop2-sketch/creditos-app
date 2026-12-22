@@ -12,7 +12,8 @@ type Pago = { idCredito: number; valor: number; novedad: string };
 type PeriodoEmpresa = {
   lineaId: number | null; cuentas: Array<{ lineaId: number; linea: string; consecutivo: string }>;
   periodo: string; nombre: string; novedades: Record<string, string>; puedeReportar: boolean; formato: string | null;
-  cuenta: { consecutivo: string; total: number; detalle: Array<{ idCredito: number; consecutivo: string; identificacion: string; nombre: string; total: number }> } | null;
+  cuenta: { consecutivo: string; total: number; detalle: Array<{ idCredito: number; consecutivo: string; identificacion: string; nombre: string; total: number;
+    numeroCuota: number; totalCuotas: number; cuotasPendientes: number }> } | null;
   reporte: (ReporteEmpresa & { pagos: Pago[] }) | null;
 };
 const E = '/api/v1/empresa-pagos';
@@ -133,7 +134,7 @@ export const EmpresaPagosView: React.FC<{ token: string; user: SecurityUser }> =
         <section className="rec-panel flush">
           <div className="rec-tscroll">
             <table className="rec-table">
-              <thead><tr><th>Empleado</th><th>Crédito</th><th className="num">Por descontar</th><th className="num">Descontado</th><th>Novedad</th></tr></thead>
+              <thead><tr><th>Empleado</th><th>Crédito</th><th>Cuota</th><th className="num">Valor cuota</th><th className="num">Descontado</th><th>Novedad</th></tr></thead>
               <tbody>
                 {detalle.map((d) => {
                   const v = valores[d.idCredito] ?? { valor: '', novedad: '' };
@@ -142,6 +143,7 @@ export const EmpresaPagosView: React.FC<{ token: string; user: SecurityUser }> =
                     <tr key={d.idCredito}>
                       <td><strong>{d.nombre}</strong><small>{d.identificacion}</small></td>
                       <td>{d.consecutivo}</td>
+                      <td>{d.numeroCuota} de {d.totalCuotas}{d.cuotasPendientes > 1 && <small>Incluye {d.cuotasPendientes} cuotas pendientes</small>}</td>
                       <td className="num">{money(d.total)}</td>
                       <td className="num"><input className="empresa-valor" inputMode="decimal" aria-label={`Descontado a ${d.nombre}`} aria-invalid={!Number.isFinite(parseMoney(v.valor || '0'))} disabled={!editable} value={v.valor} onChange={(e) => set({ valor: e.target.value })} /></td>
                       <td><select aria-label={`Novedad de ${d.nombre}`} disabled={!editable} value={v.novedad} onChange={(e) => set({ novedad: e.target.value })}>
