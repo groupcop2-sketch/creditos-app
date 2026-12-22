@@ -4,6 +4,7 @@ import { request, type SecurityUser } from '../../api';
 import { useBranding } from '../../branding';
 import { FeedbackAlert, type FeedbackTone } from '../../FeedbackAlert';
 import { AppExterna, salir } from './AppExterna';
+import { CartasAprobacionPanel } from './CartasAprobacionPanel';
 import { fecha, leerArchivo, money, nombrePeriodo, parseMoney, type Conciliacion, type ReporteEmpresa } from '../recaudo/recaudo.api';
 import { descargar, errorMsg, periodos, Pill, REPORTE } from '../recaudo/recaudo.shared';
 
@@ -95,8 +96,9 @@ export const EmpresaPagosView: React.FC<{ token: string; user: SecurityUser }> =
 
   const reporte = data?.reporte;
   return (
-    <AppExterna titulo={user.empresa?.nombre} subtitulo="Reporte de pagos de empleados">
+    <AppExterna titulo={user.empresa?.nombre} subtitulo="Cartas de aprobación y reporte de pagos de empleados">
       <FeedbackAlert message={aviso.texto} tone={aviso.tono} onDismiss={() => setAviso({ texto: '', tono: 'info' })} />
+      <CartasAprobacionPanel token={token} onAviso={(texto, tono) => setAviso({ texto, tono })} />
       <section className="rec-panel">
         <div className="rec-form-grid">
           <label className="rec-field"><span>Periodo de nómina</span>

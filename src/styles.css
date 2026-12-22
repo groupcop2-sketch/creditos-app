@@ -8919,6 +8919,8 @@ fieldset:disabled .estudio-money {
 .rec-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 20px; }
 .rec-stack { display: grid; gap: 18px; min-width: 0; }
 .rec-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
+.cartas-titulo { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 1rem; }
+.cartas-acciones { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .rec-field { display: grid; gap: 5px; align-content: start; min-width: 0; }
 .rec-field > span:first-child { font-size: 12px; color: var(--text-muted); font-weight: 500; }
 .rec-field textarea { font-family: var(--font-mono); font-size: 12.5px; min-height: 180px; resize: vertical; }
