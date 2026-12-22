@@ -1569,7 +1569,7 @@ export type PortalCreditosResponse = {
 export const API_URL = import.meta.env.VITE_API_URL || "";
 
 export type FianzaOpcion = { id: number | null; nombre: string; porcentaje: number };
-export type EntradaCondiciones = { monto: number; plazo: number; idFianzaCalificacion: number | null };
+export type EntradaCondiciones = { monto?: number; cuota?: number; plazo: number; idFianzaCalificacion: number | null };
 export type PropuestaCondiciones = {
   id: number; monto: number; plazo: number; cuota: number; valorCredito: number; tasaMensual: number; fianza: FianzaOpcion | null;
   montoAnterior: number; plazoAnterior: number; cuotaAnterior: number | null; cuotaMaxima: number | null; observacion: string | null;

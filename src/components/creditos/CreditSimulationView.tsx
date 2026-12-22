@@ -36,6 +36,9 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
   const [idFianza, setIdFianza] = useState('');
   const [idCalificacion, setIdCalificacion] = useState('');
   const [valor, setValor] = useState('');
+  // The last field typed decides the direction: amount -> installment, or installment -> largest amount.
+  const [modo, setModo] = useState<'valor' | 'cuota'>('valor');
+  const [cuotaDeseada, setCuotaDeseada] = useState('');
 
   const [simulation, setSimulation] = useState<SimulacionCredito | null>(null);
   const [calcError, setCalcError] = useState('');
@@ -76,6 +79,7 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
   );
   const linea = lineas.find((item) => String(item.id) === idLinea) ?? null;
   const monto = Number(valor);
+  const cuotaNum = Number(cuotaDeseada);
   const meses = Number(plazo);
   const calificacionId = calificacion?.id;
   const listo = Boolean(
@@ -83,7 +87,7 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
     && linea
     && Number.isInteger(meses)
     && meses > 0
-    && monto > 0
+    && (modo === 'valor' ? monto > 0 : cuotaNum > 0)
     && fianza
     && calificacionId
     && porcentajeCalificacion > 0
@@ -104,7 +108,7 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
         idEmpresa: Number(idEmpresa),
         idFianza: fianza.id,
         idCalificacionFianza: calificacionId,
-        montoSolicitado: monto,
+        ...(modo === 'cuota' ? { cuota: cuotaNum } : { montoSolicitado: monto }),
         plazo: meses
       }).then((data) => incorporarPorcentajeCalificacion(token, data, {
         id: fianza.id,
@@ -128,7 +132,7 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
       active = false;
       window.clearTimeout(timer);
     };
-  }, [token, listo, fianza, calificacion, calificacionId, porcentajeCalificacion, linea, idEmpresa, monto, meses]);
+  }, [token, listo, fianza, calificacion, calificacionId, porcentajeCalificacion, linea, idEmpresa, monto, meses, modo, cuotaNum]);
 
   const onPlazoCatalogo = (opcion: string) => {
     setPlazoOpcion(opcion);
@@ -162,7 +166,7 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
         <div>
           <span className="section-kicker">Créditos</span>
           <h2>Simulación</h2>
-          <p>Usa el mismo motor del portal. La cuota se recalcula con la línea, el plazo, el valor y el porcentaje de la calificación de la fianza.</p>
+          <p>Usa el mismo motor del portal. Escribe el valor para saber la cuota, o la cuota para saber cuánto se puede prestar, con la línea, el plazo y la calificación de la fianza.</p>
         </div>
       </header>
 
@@ -244,9 +248,9 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
             <input
               type="text"
               inputMode="decimal"
-              value={valor}
-              onChange={(event) => setValor(event.target.value.replace(/[^\d]/g, ''))}
-              placeholder="Mayor a 0"
+              value={modo === 'cuota' ? (calculating ? '' : simulation ? String(simulation.resumen.montoSolicitado) : '') : valor}
+              onChange={(event) => { setModo('valor'); setValor(event.target.value.replace(/[^\d]/g, '')); }}
+              placeholder={modo === 'cuota' ? (calculating ? 'Calculando...' : 'Se calcula con la cuota') : 'Mayor a 0'}
               aria-label="Valor solicitado"
             />
             {linea && (linea.montoMinimo != null || linea.montoMaximo != null) && (
@@ -261,10 +265,12 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
           <label className="sim-field">
             <span>Cuota</span>
             <input
-              readOnly
-              value={cuotaTexto}
-              placeholder="Se calcula con el porcentaje de la calificación"
-              aria-label="Cuota calculada"
+              type="text"
+              inputMode="decimal"
+              value={modo === 'cuota' ? cuotaDeseada : cuotaTexto}
+              onChange={(event) => { setModo('cuota'); setCuotaDeseada(event.target.value.replace(/[^\d]/g, '')); }}
+              placeholder="Escribe la cuota para saber cuánto se presta"
+              aria-label="Cuota"
             />
             {calificacion && porcentajeCalificacion > 0 && (
               <small>
@@ -277,7 +283,7 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
           </label>
         </div>
         {calcError && <p className="sim-alert">{calcError}</p>}
-        {!calcError && valor !== '' && monto <= 0 && <p className="sim-alert">El valor debe ser mayor a cero.</p>}
+        {!calcError && modo === 'valor' && valor !== '' && monto <= 0 && <p className="sim-alert">El valor debe ser mayor a cero.</p>}
         {!calcError && calificacion && !(porcentajeCalificacion > 0) && <p className="sim-alert">La calificación seleccionada no tiene un porcentaje mayor a cero.</p>}
       </form>
 

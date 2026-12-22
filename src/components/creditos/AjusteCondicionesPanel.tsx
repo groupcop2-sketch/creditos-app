@@ -21,6 +21,9 @@ export const AjusteCondicionesPanel: React.FC<Props> = ({ token, creditoId, read
   const [monto, setMonto] = useState(0);
   const [plazo, setPlazo] = useState(0);
   const [fianza, setFianza] = useState('');
+  // With an installment typed, the API answers the largest amount whose installment fits it.
+  const [cuota, setCuota] = useState(0);
+  const porCuota = cuota > 0;
   const [sim, setSim] = useState<SimulacionCondiciones | null>(null);
   const [simError, setSimError] = useState('');
   const [calculando, setCalculando] = useState(false);
@@ -41,16 +44,16 @@ export const AjusteCondicionesPanel: React.FC<Props> = ({ token, creditoId, read
   }, [token, creditoId, refreshKey, aplicar]);
 
   useEffect(() => {
-    if (!datos || !(monto > 0) || !(plazo > 0)) { setSim(null); return; }
+    if (!datos || !(porCuota || monto > 0) || !(plazo > 0)) { setSim(null); return; }
     setCalculando(true);
     const t = window.setTimeout(() => {
-      api.simularCondiciones(token, creditoId, { monto, plazo, idFianzaCalificacion: fianza ? Number(fianza) : null })
+      api.simularCondiciones(token, creditoId, { ...(porCuota ? { cuota } : { monto }), plazo, idFianzaCalificacion: fianza ? Number(fianza) : null })
         .then((r) => { setSim(r); setSimError(''); })
         .catch((e) => { setSim(null); setSimError(e instanceof Error ? e.message : 'No se pudo calcular'); })
         .finally(() => setCalculando(false));
     }, 400);
     return () => window.clearTimeout(t);
-  }, [token, creditoId, datos, monto, plazo, fianza]);
+  }, [token, creditoId, datos, monto, plazo, fianza, cuota, porCuota]);
 
   if (!datos) return error ? <p className="estudio-error" role="alert">{error}</p> : null;
 
@@ -61,7 +64,7 @@ export const AjusteCondicionesPanel: React.FC<Props> = ({ token, creditoId, read
   const enviar = async () => {
     setSaving(true); setError(''); setAviso(null);
     try {
-      const r = await api.crearPropuesta(token, creditoId, { monto, plazo, idFianzaCalificacion: fianza ? Number(fianza) : null, observacion: observacion.trim() || null });
+      const r = await api.crearPropuesta(token, creditoId, { monto: porCuota && sim ? sim.monto : monto, plazo, idFianzaCalificacion: fianza ? Number(fianza) : null, observacion: observacion.trim() || null });
       setDatos(r);
       setObservacion('');
       setAviso(r.notificacion.enviado
@@ -104,13 +107,18 @@ export const AjusteCondicionesPanel: React.FC<Props> = ({ token, creditoId, read
         <fieldset className="estudio-inputs" disabled={bloqueado}>
           <label className="estudio-field">
             <span>Valor de desembolso</span>
-            <div className="estudio-money"><i aria-hidden="true">$</i><input inputMode="numeric" value={monto ? monto.toLocaleString('es-CO') : ''} onChange={(e) => setMonto(toNumber(e.target.value))} placeholder="0" /></div>
+            <div className="estudio-money"><i aria-hidden="true">$</i><input inputMode="numeric" value={porCuota ? (sim && !calculando ? sim.monto.toLocaleString('es-CO') : '') : monto ? monto.toLocaleString('es-CO') : ''} onChange={(e) => { setCuota(0); setMonto(toNumber(e.target.value)); }} placeholder={porCuota ? 'Se calcula con la cuota' : '0'} /></div>
             <small>Solicitado: {formatMoney(datos.actual.monto)}{limites.montoMinimo || limites.montoMaximo ? ` · Producto: ${limites.montoMinimo ? formatMoney(limites.montoMinimo) : '—'} a ${limites.montoMaximo ? formatMoney(limites.montoMaximo) : 'sin tope'}` : ''}</small>
           </label>
           <label className="estudio-field">
             <span>Plazo (meses)</span>
             <div className="estudio-money"><input inputMode="numeric" value={plazo || ''} onChange={(e) => setPlazo(toNumber(e.target.value))} placeholder="0" /></div>
             <small>Solicitado: {datos.actual.plazo} meses{limites.plazoMinimo || limites.plazoMaximo ? ` · Producto: ${limites.plazoMinimo ?? 1} a ${limites.plazoMaximo ?? '—'} meses` : ''}</small>
+          </label>
+          <label className="estudio-field">
+            <span>Cuota deseada (opcional)</span>
+            <div className="estudio-money"><i aria-hidden="true">$</i><input inputMode="numeric" value={cuota ? cuota.toLocaleString('es-CO') : ''} onChange={(e) => setCuota(toNumber(e.target.value))} placeholder="Escribe la cuota para saber cuánto se presta" /></div>
+            <small>{porCuota ? 'El valor de desembolso se calcula con esta cuota. Bórrala para escribir el valor.' : 'Si la escribes, se calcula cuánto se puede prestar.'}</small>
           </label>
           <label className="estudio-field">
             <span>Fianza</span>
@@ -138,8 +146,8 @@ export const AjusteCondicionesPanel: React.FC<Props> = ({ token, creditoId, read
                   <strong>{sim.valorMaximo != null ? formatMoney(sim.valorMaximo) : 'No alcanza'}</strong>
                 </div>
               )}
-              {sim.valorMaximo != null && sim.valorMaximo !== monto && !bloqueado && (
-                <button type="button" className="estudio-link" onClick={() => setMonto(sim.valorMaximo!)}>Usar el valor máximo ({formatMoney(sim.valorMaximo)})</button>
+              {sim.valorMaximo != null && sim.valorMaximo !== sim.monto && !bloqueado && (
+                <button type="button" className="estudio-link" onClick={() => { setCuota(0); setMonto(sim.valorMaximo!); }}>Usar el valor máximo ({formatMoney(sim.valorMaximo)})</button>
               )}
               {sim.viable != null && (
                 <p className={`estudio-verdict ${sim.viable ? 'ok' : 'bad'}`}>
