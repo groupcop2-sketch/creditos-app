@@ -19,6 +19,8 @@ export type SecurityUser = {
   identification: string;
   roles: string[];
   permissions: string[];
+  /** Logged in with a temporary password: main.tsx asks for a new one before anything else. */
+  debeCambiarContrasena?: boolean;
   /** Login of a payroll company: only reports payments. */
   empresa?: { id: number; nombre: string } | null;
   /** Login of a seller: only sees the state of their credits. Without id, nobody linked it to a seller yet. */
@@ -1738,6 +1740,8 @@ export const api = {
     request<{ updated: boolean }>(`/api/v1/security/roles/${roleId}/permisos`, { method: 'PUT', body: JSON.stringify({ permissionIds }) }, token),
   updatePassword: (token: string, userId: number, contrasena: string) =>
     request<{ updated: boolean }>(`/api/v1/security/usuarios/${userId}/contrasena`, { method: 'PATCH', body: JSON.stringify({ contrasena }) }, token),
+  cambiarContrasenaPropia: (token: string, body: { actual: string; nueva: string }) =>
+    request<{ updated: boolean }>('/api/v1/security/auth/cambiar-contrasena', { method: 'POST', body: JSON.stringify(body) }, token),
   listAddressCatalogs: (token: string) => request<AddressCatalogs>('/api/v1/empresas/catalogos-direccion', {}, token),
   listEmployeeCatalogs: (token: string) => request<EmployeeCatalogs>('/api/v1/empresas/catalogos-empleados', {}, token),
   listEmpresas: (token: string) => request<EmpresaRow[]>('/api/v1/empresas', {}, token),

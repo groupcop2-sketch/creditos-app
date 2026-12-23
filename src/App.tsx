@@ -2563,8 +2563,8 @@ function App() {
       setPerfilesIngreso(null);
       localStorage.setItem('creditos.token', response.token);
       localStorage.setItem('creditos.user', JSON.stringify(response.user));
-      // A payroll company or seller login opens its own screen (main.tsx).
-      if (response.user.empresa || response.user.vendedor) return window.location.reload();
+      // A payroll company or seller login, or one with a temporary password, opens its own screen (main.tsx).
+      if (response.user.empresa || response.user.vendedor || response.user.debeCambiarContrasena) return window.location.reload();
       setSession({ token: response.token, user: response.user });
       setAuthForm({ username: '', password: '' });
     } catch (error) {
