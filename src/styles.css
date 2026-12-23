@@ -7664,40 +7664,82 @@ tbody tr:hover {
 
 .sim-view {
   display: grid;
-  gap: 16px;
-}
-
-.sim-heading h2 {
-  margin: 2px 0 6px;
-  font-size: 1.45rem;
+  gap: 18px;
 }
 
 .sim-heading p,
 .sim-note {
   margin: 0;
   color: var(--text-muted);
-  line-height: 1.45;
+  line-height: 1.5;
+  max-width: 68ch;
 }
 
 .sim-card {
   display: grid;
   gap: 14px;
-  padding: 18px 20px;
+  padding: 20px 22px;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: 14px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-xs);
 }
 
 .sim-card h3 {
   margin: 0;
+  font-family: var(--font-heading);
   font-size: 1.02rem;
+  letter-spacing: -0.01em;
 }
 
-.sim-grid {
+/* Form on the left, the result slip on the right (it stays in view while scrolling). */
+.sim-layout {
   display: grid;
-  grid-template-columns: repeat(3, minmax(180px, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 18px;
+  align-items: start;
+}
+
+.sim-form {
+  gap: 0;
+  padding: 6px 22px;
+}
+
+.sim-grupo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+  margin: 0;
+  padding: 18px 0 20px;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.sim-grupo:first-child {
+  border-top: 0;
+}
+
+.sim-grupo legend {
+  float: left;
+  grid-column: 1 / -1;
+  padding: 0;
+  margin-bottom: 2px;
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.sim-ancho {
+  grid-column: 1 / -1;
+}
+
+.sim-par-ayuda {
+  grid-column: 1 / -1;
+  margin: -6px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 .sim-field {
@@ -7708,8 +7750,8 @@ tbody tr:hover {
 
 .sim-field > span {
   font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-muted);
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .sim-field small {
@@ -7718,10 +7760,22 @@ tbody tr:hover {
   line-height: 1.35;
 }
 
-.sim-field input[readonly] {
+/* Valor / cuota: the field being typed is the input, the other one reads as the result. */
+.sim-par .sim-field input {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-par .sim-field:not([data-activo]) input {
   background: var(--bg-muted);
-  font-weight: 800;
+  border-style: dashed;
   color: var(--color-primary);
+}
+
+.sim-par .sim-field[data-activo] input {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-glow);
 }
 
 .sim-plazo {
@@ -7731,7 +7785,7 @@ tbody tr:hover {
 }
 
 .sim-alert {
-  margin: 0;
+  margin: 0 0 16px;
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--color-danger-bg);
@@ -7740,28 +7794,75 @@ tbody tr:hover {
   font-size: 0.86rem;
 }
 
-.sim-summary {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.sim-summary article {
+/* The one strong element of the screen: the quote, in the brand navy with a gold rule. */
+.sim-ficha {
+  position: sticky;
+  top: 84px;
   display: grid;
   gap: 4px;
-  padding: 12px 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+  padding: 24px 24px 20px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, var(--color-primary-light), var(--color-primary-dark));
+  color: var(--text-on-primary);
+  box-shadow: var(--shadow-strong);
 }
 
-.sim-summary span {
-  color: var(--text-muted);
-  font-size: 0.74rem;
+.sim-ficha p {
+  margin: 0;
 }
 
-.sim-summary strong {
-  font-size: 0.98rem;
+.sim-ficha-titulo {
+  font-size: 0.85rem;
+  color: var(--color-accent-light);
+}
+
+.sim-ficha-cifra {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 3.2vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-ficha-sub {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.sim-ficha dl {
+  display: grid;
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--color-gold) 70%, transparent);
+}
+
+.sim-ficha dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 0.84rem;
+}
+
+.sim-ficha dl div + div {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sim-ficha dt {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.sim-ficha dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-ficha-vacia {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .sim-table-wrap {
@@ -7778,23 +7879,32 @@ tbody tr:hover {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .sim-table th,
 .sim-table td {
-  padding: 10px 12px;
+  padding: 10px 14px;
   text-align: left;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
+}
+
+.sim-table .num {
+  text-align: right;
 }
 
 .sim-table th {
   position: sticky;
   top: 0;
-  background: var(--bg-muted);
+  background: var(--bg-soft);
   color: var(--text-muted);
   font-size: 0.74rem;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+
+.sim-table tbody tr:hover td {
+  background: var(--color-primary-soft);
 }
 
 .sim-table td strong,
@@ -7812,15 +7922,16 @@ tbody tr:hover {
 }
 
 @media (max-width: 1100px) {
-  .sim-grid,
-  .sim-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .sim-layout {
+    grid-template-columns: 1fr;
+  }
+  .sim-ficha {
+    position: static;
   }
 }
 
 @media (max-width: 700px) {
-  .sim-grid,
-  .sim-summary,
+  .sim-grupo,
   .sim-plazo {
     grid-template-columns: 1fr;
   }
@@ -9410,6 +9521,13 @@ fieldset:disabled .estudio-money {
 
 /* Seller login */
 .vend-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.vend-ganancias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+.vend-ganancias div { display: grid; gap: 2px; }
+.vend-ganancias span { font-size: 0.8rem; color: var(--text-muted); }
+.vend-ganancias strong { font-family: var(--font-heading); font-size: 1.7rem; font-weight: 600; letter-spacing: -0.02em; color: var(--color-primary); font-variant-numeric: tabular-nums; }
+.vend-ganancias small { font-size: 0.76rem; color: var(--text-muted); }
+.vend-ganancias p { grid-column: 1 / -1; margin: 0; padding-top: 10px; border-top: 1px solid var(--border-subtle); font-size: 0.84rem; color: var(--text-secondary); }
+@media (max-width: 600px) { .vend-ganancias { grid-template-columns: 1fr; } }
 .vend-filtros button { min-height: 36px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-main); font-size: 13.5px; font-weight: 500; box-shadow: none; }
 .vend-filtros button[aria-pressed="true"] { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 .vend-buscar { display: flex; gap: 10px; }

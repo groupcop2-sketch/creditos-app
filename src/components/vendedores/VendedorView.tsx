@@ -15,7 +15,9 @@ type MisCreditos = {
   creditos: Array<{
     id: number; consecutivo: string; cliente: string; identificacion: string; empresa: string | null; producto: string; monto: number; plazo: number; fecha: string;
     estadoTexto: string; estadoGrupo: Grupo; etapa: { nombre: string; aprobadas: number; total: number } | null;
+    valorCredito: number; ganancia: number;
   }>;
+  ganancias: { tipo: string; valor: number; ganada: number; porGanar: number };
 };
 const TONO: Record<Grupo, string> = { PROCESO: 'info', APROBADA: 'good', DESEMBOLSADA: 'good', PAGADA: 'neutral', RECHAZADA: 'bad' };
 const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -23,7 +25,7 @@ const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 /** The whole app for a seller login: the state of their own credits, read only, and the simulator when the role has it. */
 export const VendedorView: React.FC<{ token: string; user: SecurityUser }> = ({ token, user }) => {
   const [data, setData] = useState<MisCreditos | null>(null);
-  const [tab, setTab] = useState<'creditos' | 'simulacion'>('creditos');
+  const [tab, setTab] = useState<'creditos' | 'ganancias' | 'simulacion'>('creditos');
   const [grupo, setGrupo] = useState<Grupo | ''>('');
   const [busqueda, setBusqueda] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,8 +51,10 @@ export const VendedorView: React.FC<{ token: string; user: SecurityUser }> = ({ 
 
   return (
     <AppExterna titulo={user.vendedor?.nombre} subtitulo="Estado de tus créditos">
-      {user.permissions.includes('menu:simulacion') && <ModuloTabs<'creditos' | 'simulacion'> tabs={{ creditos: 'Mis créditos', simulacion: 'Simulador' }} valor={tab} onChange={setTab} />}
-      {tab === 'simulacion' ? <CreditSimulationView token={token} /> : <>
+      <ModuloTabs<'creditos' | 'ganancias' | 'simulacion'>
+        tabs={user.permissions.includes('menu:simulacion') ? { creditos: 'Mis créditos', ganancias: 'Mis ganancias', simulacion: 'Simulador' } : { creditos: 'Mis créditos', ganancias: 'Mis ganancias' }}
+        valor={tab} onChange={setTab} />
+      {tab === 'simulacion' ? <CreditSimulationView token={token} /> : tab === 'ganancias' ? <Ganancias data={data} /> : <>
       <FeedbackAlert message={error} tone="error" onDismiss={() => setError('')} />
       <section className="rec-panel">
         <div className="vend-filtros" role="group" aria-label="Filtrar por estado">
@@ -73,6 +77,7 @@ export const VendedorView: React.FC<{ token: string; user: SecurityUser }> = ({ 
             <dl>
               <div><dt>Monto</dt><dd>{money(c.monto)}</dd></div>
               <div><dt>Plazo</dt><dd>{c.plazo} meses</dd></div>
+              <div><dt>Tu ganancia</dt><dd>{c.estadoGrupo === 'RECHAZADA' ? '—' : money(c.ganancia)}</dd></div>
               <div><dt>Producto</dt><dd>{c.producto}</dd></div>
               <div><dt>Radicado</dt><dd>{fecha(c.fecha)}</dd></div>
             </dl>
@@ -87,5 +92,42 @@ export const VendedorView: React.FC<{ token: string; user: SecurityUser }> = ({ 
       </ul>
       </>}
     </AppExterna>
+  );
+};
+
+/** Earnings: the seller's % of the total value of each credit. Earned once disbursed; in process and approved are still to come. */
+const Ganancias: React.FC<{ data: MisCreditos | null }> = ({ data }) => {
+  if (!data) return null;
+  const g = data.ganancias;
+  const regla = g.tipo === 'PORCENTAJE' ? `${g.valor.toLocaleString('es-CO')}% del valor total de cada crédito` : `${money(g.valor)} por cada crédito`;
+  const conGanancia = data.creditos.filter((c) => c.estadoGrupo !== 'RECHAZADA');
+  return (
+    <>
+      <section className="rec-panel vend-ganancias">
+        <div><span>Ganado</span><strong>{money(g.ganada)}</strong><small>Créditos desembolsados y pagados</small></div>
+        <div><span>Por ganar</span><strong>{money(g.porGanar)}</strong><small>Créditos en proceso y aprobados</small></div>
+        <p>{g.valor > 0 ? `Ganas el ${regla}.` : 'Todavía no tienes un porcentaje de comisión configurado. Pídelo a la financiera.'}</p>
+      </section>
+      {conGanancia.length ? (
+        <section className="rec-panel flush">
+          <div className="rec-tscroll">
+            <table className="rec-table">
+              <thead><tr><th>Cliente</th><th>Crédito</th><th>Estado</th><th className="num">Valor del crédito</th><th className="num">Tu ganancia</th></tr></thead>
+              <tbody>
+                {conGanancia.map((c) => (
+                  <tr key={c.id}>
+                    <td><strong>{c.cliente}</strong><small>CC {c.identificacion}</small></td>
+                    <td>{c.consecutivo}</td>
+                    <td><Pill tone={TONO[c.estadoGrupo]}>{c.estadoTexto}</Pill></td>
+                    <td className="num">{money(c.valorCredito)}</td>
+                    <td className="num"><strong>{money(c.ganancia)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : <p className="rec-callout">Cuando tengas créditos, aquí verás cuánto ganas con cada uno.</p>}
+    </>
   );
 };

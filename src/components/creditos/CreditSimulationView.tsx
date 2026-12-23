@@ -172,9 +172,11 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
 
       {catalogError && <p className="sim-alert">{catalogError}</p>}
 
-      <form className="sim-card" onSubmit={(event) => event.preventDefault()}>
-        <div className="sim-grid">
-          <label className="sim-field">
+      <div className="sim-layout">
+      <form className="sim-card sim-form" onSubmit={(event) => event.preventDefault()}>
+        <fieldset className="sim-grupo">
+          <legend>Crédito</legend>
+          <label className="sim-field sim-ancho">
             <span>Empresa</span>
             <select value={idEmpresa} onChange={(event) => setIdEmpresa(event.target.value)} disabled={loadingCatalogs}>
               <option value="">{loadingCatalogs ? 'Cargando empresas...' : 'Selecciona una empresa'}</option>
@@ -217,6 +219,10 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
             </div>
           </label>
 
+        </fieldset>
+
+        <fieldset className="sim-grupo">
+          <legend>Fianza</legend>
           <label className="sim-field">
             <span>Tipo de fianza</span>
             <select value={idFianza} onChange={(event) => onFianza(event.target.value)} disabled={loadingCatalogs}>
@@ -243,8 +249,13 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
             </label>
           )}
 
-          <label className="sim-field">
-            <span>Valor</span>
+        </fieldset>
+
+        <fieldset className="sim-grupo sim-par">
+          <legend>¿Qué quieres calcular?</legend>
+          <p className="sim-par-ayuda">Escribe el valor para saber la cuota, o la cuota para saber cuánto se puede prestar.</p>
+          <label className="sim-field" data-activo={modo === 'valor' || undefined}>
+            <span>Valor del préstamo</span>
             <input
               type="text"
               inputMode="decimal"
@@ -262,8 +273,8 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
             )}
           </label>
 
-          <label className="sim-field">
-            <span>Cuota</span>
+          <label className="sim-field" data-activo={modo === 'cuota' || undefined}>
+            <span>Cuota mensual</span>
             <input
               type="text"
               inputMode="decimal"
@@ -281,22 +292,38 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
               </small>
             )}
           </label>
-        </div>
+        </fieldset>
         {calcError && <p className="sim-alert">{calcError}</p>}
         {!calcError && modo === 'valor' && valor !== '' && monto <= 0 && <p className="sim-alert">El valor debe ser mayor a cero.</p>}
         {!calcError && calificacion && !(porcentajeCalificacion > 0) && <p className="sim-alert">La calificación seleccionada no tiene un porcentaje mayor a cero.</p>}
       </form>
 
+      <aside className="sim-ficha" aria-live="polite" aria-busy={calculating}>
+        {simulation ? (
+          <>
+            <p className="sim-ficha-titulo">{modo === 'cuota' ? 'Te pueden prestar' : 'Cuota mensual'}</p>
+            <p className="sim-ficha-cifra">{formatMoney(modo === 'cuota' ? simulation.resumen.montoSolicitado : simulation.resumen.cuotaEstimada)}</p>
+            <p className="sim-ficha-sub">
+              {modo === 'cuota'
+                ? <>con una cuota de {formatMoney(simulation.resumen.cuotaEstimada)} a {simulation.resumen.plazo} meses</>
+                : <>{simulation.resumen.plazo} cuotas para un préstamo de {formatMoney(simulation.resumen.montoSolicitado)}</>}
+            </p>
+            <dl>
+              <div><dt>Valor del crédito</dt><dd>{formatMoney(simulation.resumen.valorCredito)}</dd></div>
+              <div><dt>Cargos financiados</dt><dd>{formatMoney(simulation.resumen.cargosFinanciados)}</dd></div>
+              <div><dt>Intereses</dt><dd>{formatMoney(simulation.resumen.totalIntereses)}</dd></div>
+              <div><dt>Total a pagar</dt><dd>{formatMoney(simulation.resumen.totalPagar)}</dd></div>
+              <div><dt>Tasa mensual</dt><dd>{formatPercent(simulation.resumen.tasaMensual)}</dd></div>
+            </dl>
+          </>
+        ) : (
+          <p className="sim-ficha-vacia">{calculating ? 'Calculando…' : 'Elige la empresa, la línea, el plazo y la fianza, y escribe el valor o la cuota.'}</p>
+        )}
+      </aside>
+      </div>
+
       {simulation && (
         <>
-          <div className="sim-summary">
-            <article><span>Capital financiado</span><strong>{formatMoney(simulation.resumen.valorCredito)}</strong></article>
-            <article><span>Cargos financiados</span><strong>{formatMoney(simulation.resumen.cargosFinanciados)}</strong></article>
-            <article><span>Cuota</span><strong>{formatMoney(simulation.resumen.cuotaEstimada)}</strong></article>
-            <article><span>Intereses</span><strong>{formatMoney(simulation.resumen.totalIntereses)}</strong></article>
-            <article><span>Total a pagar</span><strong>{formatMoney(simulation.resumen.totalPagar)}</strong></article>
-            <article><span>Tasa mensual</span><strong>{formatPercent(simulation.resumen.tasaMensual)}</strong></article>
-          </div>
 
           <section className="sim-card">
             <h3>Desglose del crédito</h3>
@@ -306,8 +333,8 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
                   <tr>
                     <th>Concepto</th>
                     <th>Aplicación</th>
-                    <th>Porcentaje / valor</th>
-                    <th>Valor calculado</th>
+                    <th className="num">Porcentaje / valor</th>
+                    <th className="num">Valor calculado</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -318,8 +345,8 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
                         {item.aplicaIva ? <small>IVA incluido</small> : null}
                       </td>
                       <td>{item.sumaAlCredito ? 'Al crédito' : item.sumaALaCuota ? 'A la cuota' : item.esDescuento ? 'Descuento al desembolso' : item.tipoAtributo}</td>
-                      <td>{item.porcentaje != null ? formatPercent(item.porcentaje) : item.valor != null ? formatMoney(item.valor) : '—'}</td>
-                      <td>{formatMoney(item.valorCalculado)}</td>
+                      <td className="num">{item.porcentaje != null ? formatPercent(item.porcentaje) : item.valor != null ? formatMoney(item.valor) : '—'}</td>
+                      <td className="num">{formatMoney(item.valorCalculado)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -329,30 +356,30 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
 
           <section className="sim-card">
             <h3>Plan de amortización</h3>
-            <p className="sim-note">{simulation.plan.length} cuotas · valores estimados con la configuración actual de la línea.</p>
+            <p className="sim-note">{simulation.plan.length} cuotas. Valores estimados con la configuración actual de la línea.</p>
             <div className="sim-table-wrap sim-plan">
               <table className="sim-table">
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>Saldo inicial</th>
-                    <th>Capital</th>
-                    <th>Interés</th>
-                    <th>Cargos</th>
-                    <th>Cuota</th>
-                    <th>Saldo final</th>
+                    <th className="num">Saldo inicial</th>
+                    <th className="num">Capital</th>
+                    <th className="num">Interés</th>
+                    <th className="num">Cargos</th>
+                    <th className="num">Cuota</th>
+                    <th className="num">Saldo final</th>
                   </tr>
                 </thead>
                 <tbody>
                   {simulation.plan.map((row) => (
                     <tr key={row.numero}>
                       <td>{row.numero}</td>
-                      <td>{formatMoney(row.saldoInicial)}</td>
-                      <td>{formatMoney(row.capital)}</td>
-                      <td>{formatMoney(row.interes)}</td>
-                      <td>{formatMoney(row.cargos)}</td>
-                      <td>{formatMoney(row.cuota)}</td>
-                      <td>{formatMoney(row.saldoFinal)}</td>
+                      <td className="num">{formatMoney(row.saldoInicial)}</td>
+                      <td className="num">{formatMoney(row.capital)}</td>
+                      <td className="num">{formatMoney(row.interes)}</td>
+                      <td className="num">{formatMoney(row.cargos)}</td>
+                      <td className="num"><strong>{formatMoney(row.cuota)}</strong></td>
+                      <td className="num">{formatMoney(row.saldoFinal)}</td>
                     </tr>
                   ))}
                 </tbody>
