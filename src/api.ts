@@ -130,6 +130,17 @@ export type DashboardGerencial = {
   pendientesRol: Array<{ rol: string; cantidad: number; valor: number }>;
   recaudoPagaduria: Array<{ nombre: string; valor: number; pagos: number }>;
   alertas: Array<{ tipo: string; titulo: string; cantidad: number; valor: number; severidad: string }>;
+  financieros: {
+    carteraBruta: number; creditosActivos: number; carteraMora1: number; carteraMora30: number; carteraMora90: number; creditosMora30: number;
+    indiceMora: number; icv: number; icv90: number;
+    colocacion: { cantidad: number; valor: number; ticketPromedio: number; plazoPromedio: number; tasaPromedio: number; diasRadicacionDesembolso: number };
+    tasaAprobacion: number; aprobados: number; rechazados: number;
+    recaudoEsperado: number; recaudoCumplido: number; eficienciaRecaudo: number;
+    concentracion: { nombre: string; participacion: number } | null;
+    usoCapital: number;
+    niveles: Record<'icv' | 'icv90' | 'eficienciaRecaudo' | 'concentracion', 'BUENO' | 'ALERTA' | 'CRITICO' | null>;
+    metas: Record<'icv' | 'icv90' | 'eficienciaRecaudo' | 'concentracion', number>;
+  };
 };
 
 export type OperativoReporte = {

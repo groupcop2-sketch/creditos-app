@@ -103,6 +103,7 @@ import {
 } from './api';
 import { UsuariosView } from './components/UsuariosView';
 import { ModuloHeader, ModuloTabs } from './components/layout/ModuloHeader';
+import { IndicadoresFinancieros } from './components/reportes/IndicadoresFinancieros';
 
 type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'contabilidad' | 'reportes' | 'utilitarios' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
 type ConfigTab = 'roles' | 'permisos' | 'modulos' | 'salarios' | 'fianzas' | 'apariencia';
@@ -5634,10 +5635,10 @@ function App() {
 
             <div className="executive-kpis">
               <article><span>Solicitudes</span><strong>{dashboard?.indicadores.solicitudes ?? 0}</strong><small>Operaciones radicadas</small></article>
-              <article><span>Monto solicitado</span><strong>{formatMoney(dashboard?.indicadores.montoSolicitado)}</strong><small>Colocación acumulada</small></article>
+              <article><span>Monto solicitado</span><strong>{formatMoney(dashboard?.indicadores.montoSolicitado)}</strong><small>Sin contar rechazados</small></article>
               <article><span>Capital inversionistas</span><strong>{formatMoney(dashboard?.indicadores.capitalInversionistas)}</strong><small>Recursos registrados</small></article>
-              <article><span>Saldo de cartera</span><strong>{formatMoney(dashboard?.indicadores.saldoCartera)}</strong><small>Capital pendiente</small></article>
-              <article><span>Recaudo registrado</span><strong>{formatMoney(dashboard?.indicadores.recaudo)}</strong><small>Pagos aplicados</small></article>
+              <article><span>Saldo de cartera</span><strong>{formatMoney(dashboard?.indicadores.saldoCartera)}</strong><small>Capital por cobrar hoy</small></article>
+              <article><span>Recaudo del periodo</span><strong>{formatMoney(dashboard?.indicadores.recaudo)}</strong><small>Pagos recibidos</small></article>
               <article><span>Cartera vencida</span><strong>{formatMoney(dashboard?.indicadores.carteraVencida)}</strong><small>Cuotas vencidas/en mora</small></article>
               <article><span>Próximos 15 días</span><strong>{formatMoney(dashboard?.indicadores.proximosVencimientos)}</strong><small>Vencimientos cercanos</small></article>
               <article><span>Recaudo hoy</span><strong>{formatMoney(dashboard?.indicadores.recaudoHoy)}</strong><small>Aplicado del día</small></article>
@@ -5649,9 +5650,11 @@ function App() {
               <article><span>Documentos pendientes</span><strong>{dashboard?.indicadores.documentosPendientes ?? 0}</strong><small>Por validar</small></article>
             </div>
 
+            {dashboard?.financieros && <IndicadoresFinancieros f={dashboard.financieros} />}
+
             <div className="executive-chart-grid">
               <section className="surface chart-panel chart-wide">
-                <div className="surface-title"><div><span className="section-kicker">Tendencia</span><h2>Colocación mensual</h2></div><span>{(dashboard?.mensual ?? []).length ?? 0} periodos</span></div>
+                <div className="surface-title"><div><span className="section-kicker">Tendencia</span><h2>Colocación mensual</h2></div><span>Valor desembolsado por mes</span></div>
                 <div className="chart-frame">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={dashboard?.mensual ?? []}>
