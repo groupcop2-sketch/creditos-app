@@ -9767,3 +9767,9 @@ input, select, textarea { border-radius: 7px; box-shadow: none; }
   .fin-head { flex-direction: column; align-items: flex-start; }
   .fin-head p { text-align: left; }
 }
+
+/* Datos personales: solicitudes vencidas */
+.datos-vencida {
+  color: #dc2626;
+  font-weight: 700;
+}

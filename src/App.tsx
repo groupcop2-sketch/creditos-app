@@ -6,6 +6,7 @@ import { RecaudoView } from './components/recaudo/RecaudoView';
 import { ContabilidadView } from './components/contabilidad/ContabilidadView';
 import { ReporteCreditosView } from './components/reportes/ReporteCreditosView';
 import { UtilitariosView } from './components/utilitarios/UtilitariosView';
+import { SolicitudesDatosView } from './components/datos-personales/SolicitudesDatosView';
 import { EmpleadosEmpresaPanel } from './components/empresas/EmpleadosEmpresaPanel';
 import { UsuarioVendedorDrawer } from './components/vendedores/UsuarioVendedorDrawer';
 import { UsuariosEmpresaPanel } from './components/empresas/UsuariosEmpresaPanel';
@@ -105,7 +106,7 @@ import { UsuariosView } from './components/UsuariosView';
 import { ModuloHeader, ModuloTabs } from './components/layout/ModuloHeader';
 import { IndicadoresFinancieros } from './components/reportes/IndicadoresFinancieros';
 
-type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'contabilidad' | 'reportes' | 'utilitarios' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
+type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'contabilidad' | 'reportes' | 'utilitarios' | 'datosPersonales' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
 type ConfigTab = 'roles' | 'permisos' | 'modulos' | 'salarios' | 'fianzas' | 'apariencia';
 type EmpresaTab = 'registro' | 'directorio' | 'empleados';
 type SociosTab = 'registro' | 'directorio' | 'inversiones';
@@ -1148,7 +1149,7 @@ function normalizeDateInput(value: string) {
 
 /** Screen each menu entry opens; the ones not listed open a module or a tab. */
 const VISTA_MENU: Record<string, ViewKey> = {
-  dashboard: 'dashboard', recaudo: 'recaudo', contabilidad: 'contabilidad', reportes: 'reportes', usuarios: 'usuarios', utilitarios: 'utilitarios', superadmin: 'superadmin',
+  dashboard: 'dashboard', recaudo: 'recaudo', contabilidad: 'contabilidad', reportes: 'reportes', usuarios: 'usuarios', utilitarios: 'utilitarios', 'datos-personales': 'datosPersonales', superadmin: 'superadmin',
   parametros: 'salarios', fianzas: 'fianzas', formatos: 'formatos', tasas: 'tasas', financieras: 'financieras', plazos: 'plazos', bancos: 'bancos', firmas: 'docusign'
 };
 const MODULO_MENU: Record<string, string[]> = { aliados: ['aliado'], comerciales: ['comercial', 'vendedor', 'libranz'], empresas: ['empresa', 'pagadur'], socios: ['socio'] };
@@ -2746,7 +2747,8 @@ function App() {
         idProductoCredito: Number(portalCreditoForm.idProductoCredito),
         montoSolicitado: Number(portalCreditoForm.montoSolicitado),
         plazo: Number(portalCreditoForm.plazo),
-        codigoVendedor: portalCreditoForm.codigoVendedor || null
+        codigoVendedor: portalCreditoForm.codigoVendedor || null,
+        aceptaTratamientoDatos: portalCreditoForm.aceptaTerminos
       });
       setPortalSimulacion(response);
       setPortalDetalleVisible(false);
@@ -5128,6 +5130,7 @@ function App() {
       recaudo: { root: 'Créditos', current: 'Pagos y facturación' },
       reportes: { root: 'Créditos', current: 'Reporte de créditos' },
       utilitarios: { root: 'Seguridad', current: 'Utilitarios' },
+      datosPersonales: { root: 'Seguridad', current: 'Datos personales' },
       superadmin: { root: 'Seguridad', current: 'Super Admin' }
     };
     if (otras[view]) return otras[view]!;
@@ -5317,7 +5320,7 @@ function App() {
                   <input value={portalCreditoForm.codigoVendedor} onChange={(event) => { setPortalCreditoForm((current) => ({ ...current, codigoVendedor: event.target.value.toUpperCase() })); setPortalSimulacion(null); }} placeholder="Ej. VEN-001" />
                   <label className="terms-check">
                     <input type="checkbox" checked={portalCreditoForm.aceptaTerminos} onChange={(event) => setPortalCreditoForm((current) => ({ ...current, aceptaTerminos: event.target.checked }))} />
-                    <span>He leido y acepto los <u>terminos y condiciones</u>.</span>
+                    <span>He leido y acepto los <u>terminos y condiciones</u> y autorizo el tratamiento de mis datos personales.</span>
                   </label>
                   <button type="button" disabled={loading || !portalCreditoForm.idProductoCredito || !portalCreditoForm.montoSolicitado || !portalCreditoForm.plazo} onClick={handlePortalSimularCredito}>
                     {loading ? 'Calculando...' : portalSimulacion ? 'Volver a simular' : 'Simular credito'}
@@ -8400,6 +8403,12 @@ function App() {
         {view === 'fianzas' && session && (
           <section className="modulo">
             <TiposFianzasView token={session.token} notify={notify} />
+          </section>
+        )}
+
+        {view === 'datosPersonales' && session && puedeVer('datos-personales') && (
+          <section className="modulo">
+            <SolicitudesDatosView token={session.token} notify={notify} />
           </section>
         )}
 
