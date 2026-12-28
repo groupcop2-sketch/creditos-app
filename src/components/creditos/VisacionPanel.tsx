@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FileText, Mail, Send, Eye, AlertTriangle, Building2, CheckCircle2, Circle, PenLine } from 'lucide-react';
+import { FileText, Mail, Send, Eye, AlertTriangle, Building2, CheckCircle2, Circle, PenLine, XCircle } from 'lucide-react';
 import { api, type AprobacionEmpresaInput, type VisacionExtras, type VisacionInfo } from '../../api';
 import { openDocument } from '../DocumentViewer';
 
@@ -47,7 +47,7 @@ export const VisacionPanel: React.FC<Props> = ({ token, creditoId, readOnly = fa
         const { para: sugerido, ...rest } = data.sugerencias;
         setExtras(rest);
         setPara(sugerido);
-        onFirmaHabilitadaChange?.(!data.requiereAprobacionEmpresa || Boolean(data.aprobacionEmpresa));
+        onFirmaHabilitadaChange?.(!data.requiereAprobacionEmpresa || data.aprobacionEmpresa?.resultado === 'APROBADA');
       })
       .catch((err) => setFeedback({ ok: false, text: err instanceof Error ? err.message : 'No se pudo cargar la información de visación' }));
   }, [token, creditoId]);
@@ -100,7 +100,9 @@ export const VisacionPanel: React.FC<Props> = ({ token, creditoId, readOnly = fa
   const d = info.datos;
   const ultimaEnviada = info.visaciones.find((item) => item.enviado);
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para);
-  const aprobada = info.aprobacionEmpresa;
+  const decision = info.aprobacionEmpresa;
+  const aprobada = decision?.resultado === 'APROBADA' ? decision : null;
+  const rechazo = decision?.resultado === 'RECHAZADA' ? decision : null;
 
   return (
     <section className="estudio-panel" aria-labelledby="visacion-title">
@@ -178,6 +180,17 @@ export const VisacionPanel: React.FC<Props> = ({ token, creditoId, readOnly = fa
       {info.requiereAprobacionEmpresa && (
         <div className="visacion-aprobacion">
           <h4><Building2 size={16} aria-hidden="true" /> Aprobación de la empresa</h4>
+          {rechazo && (
+            <div className="visacion-aprobada visacion-rechazada" role="status">
+              <XCircle size={18} aria-hidden="true" />
+              <div>
+                <strong>La empresa no aprobó el descuento · {rechazo.motivo}</strong>
+                {rechazo.observacion && <span>{rechazo.observacion}</span>}
+                <span>{rechazo.aprobadoPor}{rechazo.cargo ? ` · ${rechazo.cargo}` : ''}</span>
+                <small>Respondió el {formatDateTime(rechazo.fechaRegistro)}. Ajusta las condiciones y envía una nueva carta, o rechaza el crédito.</small>
+              </div>
+            </div>
+          )}
           {aprobada ? (
             <div className="visacion-aprobada" role="status">
               <CheckCircle2 size={18} aria-hidden="true" />

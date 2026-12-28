@@ -1003,6 +1003,9 @@ export type AprobacionEmpresaRow = {
   nombreArchivo: string | null;
   fechaRegistro: string;
   usuario: string | null;
+  resultado: 'APROBADA' | 'RECHAZADA';
+  /** Reason text when the employer did not approve. */
+  motivo: string | null;
 };
 
 export type AprobacionEmpresaInput = {

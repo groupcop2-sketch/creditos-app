@@ -801,7 +801,11 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
               </>)}
 
               {isApprovalStage && (
-                <VisacionPanel token={token} creditoId={credito.id} readOnly={readOnly} formatMoney={formatMoney} formatDateTime={formatDateTime} onFirmaHabilitadaChange={setFirmaHabilitada} />
+                <>
+                  <VisacionPanel token={token} creditoId={credito.id} readOnly={readOnly} formatMoney={formatMoney} formatDateTime={formatDateTime} onFirmaHabilitadaChange={setFirmaHabilitada} />
+                  {/* The employer may approve a lower amount: the conditions can be adjusted here and the client accepts them in the portal. */}
+                  <AjusteCondicionesPanel token={token} creditoId={credito.id} readOnly={readOnly} refreshKey={0} formatMoney={formatMoney} formatDateTime={formatDateTime} />
+                </>
               )}
 
               <DocumentosAdicionalesPanel token={token} creditoId={credito.id} readOnly={readOnly} puedeAnular={Boolean(permisos?.includes('creditos:update'))} formatDateTime={formatDateTime} />

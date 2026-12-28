@@ -9773,3 +9773,6 @@ input, select, textarea { border-radius: 7px; box-shadow: none; }
   color: #dc2626;
   font-weight: 700;
 }
+
+/* Visación: the employer did not approve */
+.visacion-aprobada.visacion-rechazada { background: var(--color-danger-bg); color: var(--color-danger); margin-bottom: 10px; }
