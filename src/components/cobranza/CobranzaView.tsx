@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { request } from '../../api';
+import { API_URL, request } from '../../api';
+import { descargar } from '../recaudo/recaudo.shared';
 
 type Tramo = 'PREVENTIVA' | 'ADMINISTRATIVA' | 'PREJURIDICA' | 'JURIDICA';
 type Causa = 'NOVEDAD' | 'NO_DESCONTO' | 'POR_IDENTIFICAR';
@@ -15,6 +16,9 @@ type Ficha = {
   creditoId: number; consecutivo: string; cliente: string; identificacion: string; empresa: string | null; correoEmpresa: string | null;
   contacto: { telefono: string | null; correo: string | null }; dias: number; tramo: Tramo | null; totalVencido: number; saldoCapital: number;
   cuotasPendientes: number; plazo: number | null; causa: Causa; detalleCausa: string | null;
+  gastosCobranza: number; totalConGastos: number; reportableCentralesDesde: string | null;
+  juridico: { motivo: string; fecha: string; usuario: string | null } | null;
+  avisos: Array<{ id: number; codigo: string; referencia: string; destino: string | null; enviado: boolean; detalle: string | null; fecha: string }>;
   cuotas: Array<{ numero: number; vencimiento: string; dias: number; valorCuota: number; mora: number; pagado: number; pendiente: number }>;
   gestiones: Array<{ id: number; canal: string; resultado: string; observacion: string; proximoContacto: string | null; fecha: string; gestor: string | null }>;
   promesas: Array<{ id: number; fecha: string; valor: number; pagado: number; estado: EstadoPromesa }>;
@@ -23,6 +27,12 @@ type Agenda = {
   indicadores: { promesasMes: number; cumplidasPct: number | null; recuperadoMes: number };
   promesas: Array<{ id: number; creditoId: number; consecutivo: string; cliente: string; gestor: string | null; canal: string; fecha: string; valor: number; pagado: number; estado: EstadoPromesa }>;
 };
+type AvisoRegla = { activo: boolean; dias: number };
+type Config = {
+  diasPrejuridico: number; diasJuridico: number; gastos: { activo: boolean; porcentaje: number; desdeDias: number };
+  avisos: { recordatorio: AvisoRegla; moraCliente: AvisoRegla; pagaduria: AvisoRegla; cartaPrejuridica: { activo: boolean }; avisoCentrales: AvisoRegla };
+};
+type AvisoPendiente = { creditoId: number; codigo: string; referencia: string; activo: boolean; nombre: string; consecutivo: string; cliente: string };
 type Props = { token: string; notify: (text: string, tone?: 'info' | 'success' | 'warning' | 'error') => void };
 
 const TRAMO: Record<Tramo, { nombre: string; rango: string; tono: string }> = {
@@ -41,6 +51,12 @@ const RESULTADO: Record<string, string> = {
   PROMESA_PAGO: 'Promesa de pago', CONTACTADO: 'Contactado', NO_CONTESTA: 'No contesta', NUMERO_ERRADO: 'Número errado',
   SE_NIEGA: 'Se niega a pagar', REMITIDO_JURIDICO: 'Remitido a jurídico'
 };
+// Written by the system (notices); not offered in the form.
+const RESULTADO_SISTEMA: Record<string, string> = { AVISO_ENVIADO: 'Aviso enviado' };
+const NOMBRE_AVISO: Record<string, string> = {
+  RECORDATORIO: 'Recordatorio de cuota', MORA_CLIENTE: 'Aviso de mora al cliente', PAGADURIA: 'Aviso a la pagaduría',
+  CARTA_PREJURIDICA: 'Carta prejurídica', AVISO_CENTRALES: 'Aviso previo a centrales'
+};
 const PROMESA: Record<EstadoPromesa, { nombre: string; tono: string }> = {
   PENDIENTE: { nombre: 'Pendiente', tono: 'rec-neutral' }, CUMPLIDA: { nombre: 'Cumplida', tono: 'rec-good' },
   PARCIAL: { nombre: 'Pago parcial', tono: 'rec-warn' }, INCUMPLIDA: { nombre: 'Incumplida', tono: 'rec-bad' }
@@ -55,7 +71,7 @@ const error = (err: unknown, texto: string) => (err instanceof Error ? err.messa
 
 /** Collections: past-due portfolio by stage, each credit's file and the promises agenda. Everything is computed by the API. */
 export const CobranzaView: React.FC<Props> = ({ token, notify }) => {
-  const [vista, setVista] = useState<'cartera' | 'promesas'>('cartera');
+  const [vista, setVista] = useState<'cartera' | 'promesas' | 'config'>('cartera');
   const [abierto, setAbierto] = useState<number | null>(null);
   const [recarga, setRecarga] = useState(0);
 
@@ -70,11 +86,12 @@ export const CobranzaView: React.FC<Props> = ({ token, notify }) => {
         <div className="rec-chips" role="tablist" aria-label="Vista de cobranza">
           <button type="button" role="tab" aria-selected={vista === 'cartera'} className={`rec-btn ${vista === 'cartera' ? 'primary' : ''}`} onClick={() => setVista('cartera')}>Cartera vencida</button>
           <button type="button" role="tab" aria-selected={vista === 'promesas'} className={`rec-btn ${vista === 'promesas' ? 'primary' : ''}`} onClick={() => setVista('promesas')}>Promesas de pago</button>
+          <button type="button" role="tab" aria-selected={vista === 'config'} className={`rec-btn ${vista === 'config' ? 'primary' : ''}`} onClick={() => setVista('config')}>Reglas y avisos</button>
         </div>
       </div>
-      {vista === 'cartera'
-        ? <CarteraVencida key={recarga} token={token} notify={notify} onAbrir={setAbierto} />
-        : <AgendaPromesas key={recarga} token={token} notify={notify} onAbrir={setAbierto} />}
+      {vista === 'cartera' && <><AvisosHoy key={`a${recarga}`} token={token} notify={notify} /><CarteraVencida key={recarga} token={token} notify={notify} onAbrir={setAbierto} /></>}
+      {vista === 'promesas' && <AgendaPromesas key={recarga} token={token} notify={notify} onAbrir={setAbierto} />}
+      {vista === 'config' && <ConfigCobranza token={token} notify={notify} />}
     </div>
   );
 };
@@ -144,7 +161,7 @@ const CarteraVencida: React.FC<Props & { onAbrir: (id: number) => void }> = ({ t
                       <td className="num">{pesos(c.vencido)}</td>
                       <td><span className={`rec-pill ${CAUSA[c.causa].tono}`} title={c.detalleCausa ?? undefined}>{CAUSA[c.causa].nombre}</span></td>
                       <td>{c.ultimaGestion
-                        ? <><small>{CANAL[c.ultimaGestion.canal]} · {RESULTADO[c.ultimaGestion.resultado]}</small><br /><small className="rec-muted">{fechaHora(c.ultimaGestion.fecha)}{c.ultimaGestion.gestor ? ` · ${c.ultimaGestion.gestor}` : ''}</small></>
+                        ? <><small>{CANAL[c.ultimaGestion.canal]} · {RESULTADO[c.ultimaGestion.resultado] ?? RESULTADO_SISTEMA[c.ultimaGestion.resultado]}</small><br /><small className="rec-muted">{fechaHora(c.ultimaGestion.fecha)}{c.ultimaGestion.gestor ? ` · ${c.ultimaGestion.gestor}` : ''}</small></>
                         : <small className="rec-muted">Sin gestión</small>}</td>
                       <td><small>{c.promesa ? <span className="cob-good">Promesa {pesos(c.promesa.valor)} · {fecha(c.promesa.fecha)}</span>
                         : c.proximoContacto ? `Contactar ${fecha(c.proximoContacto)}` : 'Contactar hoy'}</small></td>
@@ -169,6 +186,9 @@ const FichaCobranza: React.FC<Props & { creditoId: number; onVolver: () => void 
   const [promesaValor, setPromesaValor] = useState('');
   const [proximo, setProximo] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [accion, setAccion] = useState<'juridico' | 'salir' | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
     request<Ficha>(`/api/v1/cobranza/creditos/${creditoId}`, {}, token).then(setF).catch((err) => notify(error(err, 'No se pudo cargar el crédito'), 'error'));
@@ -190,6 +210,38 @@ const FichaCobranza: React.FC<Props & { creditoId: number; onVolver: () => void 
     }
   };
 
+  const enviar = async (ruta: 'carta-prejuridica' | 'aviso-centrales', nombre: string) => {
+    setOcupado(true);
+    try {
+      const r = await request<{ enviado: boolean; detalle: string; ficha: Ficha }>(`/api/v1/cobranza/creditos/${creditoId}/${ruta}`, { method: 'POST' }, token);
+      setF(r.ficha);
+      notify(r.enviado ? `${nombre}: ${r.detalle}` : `${nombre} no enviada: ${r.detalle}`, r.enviado ? 'success' : 'warning');
+    } catch (err) {
+      notify(error(err, `No se pudo enviar: ${nombre}`), 'error');
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const verCarta = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/v1/cobranza/creditos/${creditoId}/carta-prejuridica`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error('No se pudo generar la carta');
+      descargar(await res.blob(), `cobro-prejuridico_${f?.consecutivo ?? creditoId}.pdf`);
+    } catch (err) { notify(error(err, 'No se pudo generar la carta'), 'error'); }
+  };
+  const juridico = async () => {
+    setOcupado(true);
+    try {
+      setF(await request<Ficha>(`/api/v1/cobranza/creditos/${creditoId}/juridico`, { method: accion === 'salir' ? 'DELETE' : 'POST', body: JSON.stringify({ motivo }) }, token));
+      notify(accion === 'salir' ? 'El crédito salió de cobro jurídico' : 'Crédito remitido a cobro jurídico', 'success');
+      setAccion(null); setMotivo('');
+    } catch (err) {
+      notify(error(err, 'No se pudo cambiar la etapa'), 'error');
+    } finally {
+      setOcupado(false);
+    }
+  };
+
   if (!f) return <p className="rec-hint">Cargando…</p>;
   const tel = f.contacto.telefono?.replace(/\D/g, '');
   return (
@@ -200,9 +252,30 @@ const FichaCobranza: React.FC<Props & { creditoId: number; onVolver: () => void 
           <h1 className="cob-title">{f.cliente} {f.tramo && <span className={`rec-pill ${TRAMO[f.tramo].tono}`}>{f.dias} días · {TRAMO[f.tramo].nombre.toLowerCase()}</span>}</h1>
           <p className="rec-hint">{f.consecutivo} · CC {f.identificacion} · {f.empresa ?? 'Sin pagaduría'}</p>
         </div>
+        <div className="rec-actions">
+          <button type="button" className="rec-btn" onClick={() => void verCarta()}>Ver carta prejurídica</button>
+          <button type="button" className="rec-btn" disabled={ocupado || !f.cuotas.length} onClick={() => void enviar('carta-prejuridica', 'Carta prejurídica')}>Enviar carta prejurídica</button>
+          <button type="button" className="rec-btn" disabled={ocupado || !f.cuotas.length} onClick={() => void enviar('aviso-centrales', 'Aviso a centrales')}>Aviso previo a centrales</button>
+          {f.juridico
+            ? <button type="button" className="rec-btn" disabled={ocupado} onClick={() => { setAccion('salir'); setMotivo(''); }}>Sacar de jurídico</button>
+            : <button type="button" className="rec-btn danger" disabled={ocupado} onClick={() => { setAccion('juridico'); setMotivo(''); }}>Pasar a jurídico</button>}
+        </div>
       </div>
+      {accion && (
+        <div className="rec-confirm">
+          <label className="rec-field"><span>{accion === 'salir' ? 'Por qué sale de cobro jurídico (por ejemplo, pagó o firmó un acuerdo)' : 'Por qué se remite a cobro jurídico'}</span>
+            <textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={1000} /></label>
+          <div className="rec-actions">
+            <button type="button" className="rec-btn link" onClick={() => setAccion(null)} disabled={ocupado}>Cancelar</button>
+            <button type="button" className={`rec-btn ${accion === 'salir' ? 'primary' : 'danger'}`} disabled={ocupado || motivo.trim().length < 5} onClick={() => void juridico()}>{accion === 'salir' ? 'Sacar de jurídico' : 'Remitir a jurídico'}</button>
+          </div>
+        </div>
+      )}
+      {f.juridico && <p className="rec-callout bad">En cobro jurídico desde el {fechaHora(f.juridico.fecha)}{f.juridico.usuario ? `, por ${f.juridico.usuario}` : ''}: {f.juridico.motivo}. No recibe avisos automáticos.</p>}
+      {f.reportableCentralesDesde && <p className="rec-callout warn">Aviso a centrales enviado. Si no paga, se puede reportar desde el {fecha(f.reportableCentralesDesde)} (20 días después del aviso, Ley 1266).</p>}
       <div className="rec-kpis">
         <div className="rec-kpi"><small className="rec-muted">Total vencido</small><strong className="cob-big cob-bad">{pesos(f.totalVencido)}</strong><small className="rec-muted">{f.cuotas.length} cuota(s), mora incluida</small></div>
+        {f.gastosCobranza > 0 && <div className="rec-kpi"><small className="rec-muted">Con gastos de cobranza</small><strong className="cob-big">{pesos(f.totalConGastos)}</strong><small className="rec-muted">gastos {pesos(f.gastosCobranza)}</small></div>}
         <div className="rec-kpi"><small className="rec-muted">Saldo de capital</small><strong className="cob-big">{pesos(f.saldoCapital)}</strong><small className="rec-muted">quedan {f.cuotasPendientes}{f.plazo ? ` de ${f.plazo}` : ''} cuotas</small></div>
         <div className="rec-kpi"><small className="rec-muted">Causa</small><strong>{CAUSA[f.causa].nombre}</strong><small className="rec-muted">{f.detalleCausa ?? 'Sin archivo de nómina conciliado'}</small></div>
       </div>
@@ -245,7 +318,7 @@ const FichaCobranza: React.FC<Props & { creditoId: number; onVolver: () => void 
                   <li key={g.id}>
                     <small className="rec-muted">{fechaHora(g.fecha)}</small>
                     <div>
-                      <strong>{CANAL[g.canal]} · {RESULTADO[g.resultado]}</strong>
+                      <strong>{CANAL[g.canal]} · {RESULTADO[g.resultado] ?? RESULTADO_SISTEMA[g.resultado]}</strong>
                       <p>{g.observacion}</p>
                       <small className="rec-muted">{g.gestor ?? 'Sin usuario'}{g.proximoContacto ? ` · próximo contacto ${fecha(g.proximoContacto)}` : ''}</small>
                     </div>
@@ -278,6 +351,17 @@ const FichaCobranza: React.FC<Props & { creditoId: number; onVolver: () => void 
             <label className="rec-field"><span>Próximo contacto {esPromesa && <small className="rec-muted">(si lo dejas vacío, el día de la promesa)</small>}</span><input type="date" min={hoy()} value={proximo} onChange={(e) => setProximo(e.target.value)} /></label>
             <button type="submit" className="rec-btn primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar gestión'}</button>
           </form>
+
+          {f.avisos.length > 0 && (
+            <section className="rec-panel">
+              <h2>Avisos enviados</h2>
+              <ol className="cob-historial">
+                {f.avisos.map((a) => (
+                  <li key={a.id}><small className="rec-muted">{fechaHora(a.fecha)}</small><div><strong>{NOMBRE_AVISO[a.codigo] ?? a.codigo}</strong><p className={a.enviado ? '' : 'cob-bad'}>{a.detalle}</p></div></li>
+                ))}
+              </ol>
+            </section>
+          )}
 
           <section className="rec-panel">
             <h2>Contacto</h2>
@@ -342,5 +426,124 @@ const AgendaPromesas: React.FC<Props & { onAbrir: (id: number) => void }> = ({ t
         <p className="rec-hint cob-foot">Una promesa se cumple con los pagos registrados desde que se hizo hasta su fecha; si vence sin pagos, queda incumplida.</p>
       </section>
     </>
+  );
+};
+
+/** Today's notices: what the daily run sends with the rules that are on, and what the rules that are off would send. */
+const AvisosHoy: React.FC<Props> = ({ token, notify }) => {
+  const [lista, setLista] = useState<AvisoPendiente[] | null>(null);
+  const [abierto, setAbierto] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const cargar = () => request<AvisoPendiente[]>('/api/v1/cobranza/avisos/pendientes', {}, token).then(setLista).catch((err) => notify(error(err, 'No se pudieron cargar los avisos'), 'error'));
+  useEffect(() => { void cargar(); }, [token]); // notify is not stable in App
+
+  if (!lista) return null;
+  const activos = lista.filter((a) => a.activo);
+  const porCodigo = Object.keys(NOMBRE_AVISO).map((k) => ({ codigo: k, total: lista.filter((a) => a.codigo === k).length, activo: lista.find((a) => a.codigo === k)?.activo ?? false })).filter((x) => x.total);
+  const ejecutar = async () => {
+    setEnviando(true);
+    try {
+      const r = await request<{ enviados: number; sinCorreo: number; fallidos: number; pendientes: number }>('/api/v1/cobranza/avisos/ejecutar', { method: 'POST' }, token);
+      notify(`Avisos enviados: ${r.enviados}. Sin correo: ${r.sinCorreo}. Fallidos: ${r.fallidos}.${r.pendientes ? ` Quedan ${r.pendientes} para la próxima ejecución.` : ''}`, r.fallidos ? 'warning' : 'success');
+      await cargar();
+    } catch (err) {
+      notify(error(err, 'No se pudieron enviar los avisos'), 'error');
+    } finally {
+      setEnviando(false);
+    }
+  };
+  return (
+    <section className="rec-panel">
+      <div className="rec-panel-head cob-flat">
+        <h2>Avisos de hoy</h2>
+        <div className="rec-actions">
+          <button type="button" className="rec-btn link" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}>{abierto ? 'Ocultar detalle' : 'Ver detalle'}</button>
+          <button type="button" className="rec-btn primary" disabled={enviando || !activos.length} onClick={() => void ejecutar()}>{enviando ? 'Enviando…' : `Enviar avisos activos (${activos.length})`}</button>
+        </div>
+      </div>
+      {porCodigo.length === 0 ? <p className="rec-hint">No hay avisos para hoy.</p> : (
+        <div className="rec-chips">
+          {porCodigo.map((x) => <span key={x.codigo} className={`rec-pill ${x.activo ? 'rec-info' : 'rec-neutral'}`}>{NOMBRE_AVISO[x.codigo]}: {x.total}{x.activo ? '' : ' · apagado'}</span>)}
+        </div>
+      )}
+      <p className="rec-hint">Salen solos cada día a las 5:00 a. m. con el cálculo de mora. Los apagados se muestran para que veas qué saldría antes de activarlos en Reglas y avisos.</p>
+      {abierto && lista.length > 0 && (
+        <div className="rec-tscroll">
+          <table className="rec-table">
+            <thead><tr><th>Cliente / crédito</th><th>Aviso</th><th>Estado</th></tr></thead>
+            <tbody>{lista.map((a) => (
+              <tr key={`${a.creditoId}-${a.codigo}-${a.referencia}`}><td>{a.cliente}<br /><small className="rec-muted">{a.consecutivo}</small></td><td>{a.nombre}</td>
+                <td><span className={`rec-pill ${a.activo ? 'rec-info' : 'rec-neutral'}`}>{a.activo ? 'Sale hoy' : 'Apagado'}</span></td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+};
+
+const ConfigCobranza: React.FC<Props> = ({ token, notify }) => {
+  const [c, setC] = useState<Config | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  useEffect(() => {
+    request<Config>('/api/v1/cobranza/config', {}, token).then(setC).catch((err) => notify(error(err, 'No se pudo cargar la configuración'), 'error'));
+  }, [token]); // notify is not stable in App
+
+  if (!c) return <p className="rec-hint">Cargando…</p>;
+  const n = (v: string) => (v === '' ? 0 : Number(v));
+  const aviso = (k: keyof Config['avisos'], cambio: Partial<AvisoRegla>) => setC({ ...c, avisos: { ...c.avisos, [k]: { ...c.avisos[k], ...cambio } } });
+  const guardar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGuardando(true);
+    try {
+      setC(await request<Config>('/api/v1/cobranza/config', { method: 'PUT', body: JSON.stringify(c) }, token));
+      notify('Reglas de cobranza guardadas', 'success');
+    } catch (err) {
+      notify(error(err, 'No se pudieron guardar las reglas'), 'error');
+    } finally {
+      setGuardando(false);
+    }
+  };
+  const fila = (k: keyof Config['avisos'], titulo: string, detalle: string, dias?: string) => (
+    <li className="cob-regla">
+      <label className="cob-check"><input type="checkbox" checked={c.avisos[k].activo} onChange={(e) => aviso(k, { activo: e.target.checked })} /><strong>{titulo}</strong></label>
+      <span className="rec-hint">{detalle}</span>
+      {dias && 'dias' in c.avisos[k] && (
+        <label className="cob-dias-input">{dias}<input type="number" min={0} max={365} value={(c.avisos[k] as AvisoRegla).dias} onChange={(e) => aviso(k, { dias: n(e.target.value) })} /></label>
+      )}
+    </li>
+  );
+  return (
+    <form className="rec-stack" onSubmit={(e) => void guardar(e)}>
+      <section className="rec-panel">
+        <h2>Etapas</h2>
+        <div className="rec-form-grid">
+          <label className="rec-field"><span>Prejurídico después de (días de mora)</span><input type="number" min={31} max={365} required value={c.diasPrejuridico} onChange={(e) => setC({ ...c, diasPrejuridico: n(e.target.value) })} /></label>
+          <label className="rec-field"><span>Jurídico después de (días de mora)</span><input type="number" min={32} max={720} required value={c.diasJuridico} onChange={(e) => setC({ ...c, diasJuridico: n(e.target.value) })} /></label>
+        </div>
+        <p className="rec-hint">Hasta 30 días es cobranza preventiva y de ahí al prejurídico, administrativa. Un crédito remitido a jurídico desde su ficha queda en jurídico sin importar los días.</p>
+      </section>
+      <section className="rec-panel">
+        <h2>Gastos de cobranza</h2>
+        <label className="cob-check"><input type="checkbox" checked={c.gastos.activo} onChange={(e) => setC({ ...c, gastos: { ...c.gastos, activo: e.target.checked } })} />Cobrar gastos de cobranza</label>
+        <div className="rec-form-grid">
+          <label className="rec-field"><span>Porcentaje sobre el valor vencido (máximo 20 %)</span><input type="number" min={0} max={20} step={0.1} required value={c.gastos.porcentaje} onChange={(e) => setC({ ...c, gastos: { ...c.gastos, porcentaje: n(e.target.value) } })} /></label>
+          <label className="rec-field"><span>Desde (días de mora)</span><input type="number" min={1} max={720} required value={c.gastos.desdeDias} onChange={(e) => setC({ ...c, gastos: { ...c.gastos, desdeDias: n(e.target.value) } })} /></label>
+        </div>
+        <p className="rec-hint">Se informan en la ficha, en los avisos y en la carta prejurídica. Deben estar pactados en el contrato o el pagaré y corresponder a una gestión real de cobro.</p>
+      </section>
+      <section className="rec-panel">
+        <h2>Avisos automáticos por correo</h2>
+        <ul className="cob-reglas">
+          {fila('recordatorio', 'Recordatorio de cuota', 'Al cliente, antes de que venza la cuota.', 'Días antes')}
+          {fila('moraCliente', 'Aviso de mora al cliente', 'Una vez por cada cuota vencida, con el valor para ponerse al día.', 'A los días de mora')}
+          {fila('pagaduria', 'Aviso a la pagaduría', 'A la empresa, para que confirme el descuento o informe la novedad.', 'A los días de mora')}
+          {fila('cartaPrejuridica', 'Carta prejurídica', `PDF por correo al cliente cuando pasa los ${c.diasPrejuridico} días de mora. Una sola vez.`)}
+          {fila('avisoCentrales', 'Aviso previo a centrales de riesgo', 'Ley 1266: el reporte negativo solo se puede hacer 20 días después de este aviso. Una sola vez.', 'A los días de mora')}
+        </ul>
+        <p className="rec-hint">Los créditos en cobro jurídico no reciben avisos automáticos. WhatsApp se agrega cuando esté la cuenta de WhatsApp Business.</p>
+      </section>
+      <div className="rec-actions"><button type="submit" className="rec-btn primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar reglas'}</button></div>
+    </form>
   );
 };

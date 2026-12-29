@@ -9815,3 +9815,9 @@ input, select, textarea { border-radius: 7px; box-shadow: none; }
 .cob-dl { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13.5px; }
 .cob-dl dt { color: var(--text-muted); }
 .cob-dl dd { margin: 0; overflow-wrap: anywhere; }
+.cob-reglas { list-style: none; margin: 0; padding: 0; }
+.cob-regla { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr) auto; gap: 6px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border-subtle); }
+.cob-regla:first-child { border-top: 0; }
+@media (max-width: 800px) { .cob-regla { grid-template-columns: minmax(0, 1fr); } }
+.cob-dias-input { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.cob-dias-input input { width: 80px; }
