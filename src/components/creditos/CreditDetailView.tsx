@@ -902,6 +902,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
                   form={creditoDesembolsoForm}
                   onChange={onChangeDesembolsoForm}
                   onSubmit={onRegistrarDesembolso}
+                  onRegistrarLiquidacion={onRegistrarLiquidacionDefinitiva}
                   fondeoDisponible={fondeoDisponible}
                   readOnly={readOnly}
                   loading={loading}

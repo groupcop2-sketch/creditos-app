@@ -25,6 +25,8 @@ type Props = {
   form: DesembolsoForm;
   onChange: React.Dispatch<React.SetStateAction<any>>;
   onSubmit: () => Promise<void>;
+  /** Without a final liquidation the egreso cannot be confirmed: offer it right here. */
+  onRegistrarLiquidacion?: () => Promise<void>;
   fondeoDisponible: FondeoDisponibleRow[];
   readOnly: boolean;
   loading: boolean;
@@ -34,7 +36,7 @@ type Props = {
 const fecha = (iso?: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 
 /** Disbursement (egreso): value to pay, company account it leaves from, client account it goes to, auto CE consecutive. */
-export const DesembolsoPanel: React.FC<Props> = ({ token, credito, liquidacion, desembolsos, form, onChange, onSubmit, fondeoDisponible, readOnly, loading, formatMoney }) => {
+export const DesembolsoPanel: React.FC<Props> = ({ token, credito, liquidacion, desembolsos, form, onChange, onSubmit, onRegistrarLiquidacion, fondeoDisponible, readOnly, loading, formatMoney }) => {
   const [cuentas, setCuentas] = useState<CuentaEgresoRow[]>([]);
   const [siguiente, setSiguiente] = useState('');
   const [plan, setPlan] = useState<ComprasCarteraDesembolso | null>(null);
@@ -225,6 +227,9 @@ export const DesembolsoPanel: React.FC<Props> = ({ token, credito, liquidacion, 
 
           <footer className="desembolso-footer">
             <p>{faltan.length ? `Falta: ${faltan.join(', ')}.` : `Se registrará el egreso ${siguiente || ''} por ${liquidacion ? formatMoney(liquidacion.valorDesembolso) : ''}.`}</p>
+            {!liquidacion && onRegistrarLiquidacion && (
+              <button type="button" className="stage-btn-outline" disabled={loading} onClick={() => { void onRegistrarLiquidacion(); }}>Registrar liquidación definitiva</button>
+            )}
             <button type="submit" className="stage-btn-primary" disabled={loading || faltan.length > 0}>
               <CheckCircle2 size={15} aria-hidden="true" /> {loading ? 'Registrando…' : 'Confirmar egreso'}
             </button>
