@@ -7,6 +7,7 @@ import { ContabilidadView } from './components/contabilidad/ContabilidadView';
 import { ReporteCreditosView } from './components/reportes/ReporteCreditosView';
 import { UtilitariosView } from './components/utilitarios/UtilitariosView';
 import { SolicitudesDatosView } from './components/datos-personales/SolicitudesDatosView';
+import { CobranzaView } from './components/cobranza/CobranzaView';
 import { EmpleadosEmpresaPanel } from './components/empresas/EmpleadosEmpresaPanel';
 import { UsuarioVendedorDrawer } from './components/vendedores/UsuarioVendedorDrawer';
 import { UsuariosEmpresaPanel } from './components/empresas/UsuariosEmpresaPanel';
@@ -106,7 +107,7 @@ import { UsuariosView } from './components/UsuariosView';
 import { ModuloHeader, ModuloTabs } from './components/layout/ModuloHeader';
 import { IndicadoresFinancieros } from './components/reportes/IndicadoresFinancieros';
 
-type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'contabilidad' | 'reportes' | 'utilitarios' | 'datosPersonales' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
+type ViewKey = 'dashboard' | 'superadmin' | 'recaudo' | 'cobranza' | 'contabilidad' | 'reportes' | 'utilitarios' | 'datosPersonales' | 'usuarios' | 'configuracion' | 'salarios' | 'fianzas' | 'bancos' | 'tasas' | 'plazos' | 'formatos' | 'financieras' | 'docusign' | `modulo:${number}`;
 type ConfigTab = 'roles' | 'permisos' | 'modulos' | 'salarios' | 'fianzas' | 'apariencia';
 type EmpresaTab = 'registro' | 'directorio' | 'empleados';
 type SociosTab = 'registro' | 'directorio' | 'inversiones';
@@ -1149,7 +1150,7 @@ function normalizeDateInput(value: string) {
 
 /** Screen each menu entry opens; the ones not listed open a module or a tab. */
 const VISTA_MENU: Record<string, ViewKey> = {
-  dashboard: 'dashboard', recaudo: 'recaudo', contabilidad: 'contabilidad', reportes: 'reportes', usuarios: 'usuarios', utilitarios: 'utilitarios', 'datos-personales': 'datosPersonales', superadmin: 'superadmin',
+  dashboard: 'dashboard', recaudo: 'recaudo', cobranza: 'cobranza', contabilidad: 'contabilidad', reportes: 'reportes', usuarios: 'usuarios', utilitarios: 'utilitarios', 'datos-personales': 'datosPersonales', superadmin: 'superadmin',
   parametros: 'salarios', fianzas: 'fianzas', formatos: 'formatos', tasas: 'tasas', financieras: 'financieras', plazos: 'plazos', bancos: 'bancos', firmas: 'docusign'
 };
 const MODULO_MENU: Record<string, string[]> = { aliados: ['aliado'], comerciales: ['comercial', 'vendedor', 'libranz'], empresas: ['empresa', 'pagadur'], socios: ['socio'] };
@@ -5128,6 +5129,7 @@ function App() {
     }
     const otras: Partial<Record<ViewKey, { root: string; current: string }>> = {
       recaudo: { root: 'Créditos', current: 'Pagos y facturación' },
+      cobranza: { root: 'Créditos', current: 'Cobranza' },
       reportes: { root: 'Créditos', current: 'Reporte de créditos' },
       utilitarios: { root: 'Seguridad', current: 'Utilitarios' },
       datosPersonales: { root: 'Seguridad', current: 'Datos personales' },
@@ -8403,6 +8405,12 @@ function App() {
         {view === 'fianzas' && session && (
           <section className="modulo">
             <TiposFianzasView token={session.token} notify={notify} />
+          </section>
+        )}
+
+        {view === 'cobranza' && session && puedeVer('cobranza') && (
+          <section className="modulo">
+            <CobranzaView token={session.token} notify={notify} />
           </section>
         )}
 

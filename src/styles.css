@@ -9776,3 +9776,42 @@ input, select, textarea { border-radius: 7px; box-shadow: none; }
 
 /* Visación: the employer did not approve */
 .visacion-aprobada.visacion-rechazada { background: var(--color-danger-bg); color: var(--color-danger); margin-bottom: 10px; }
+
+/* Cobranza */
+.cob-title { margin: 0; font-family: var(--font-heading); font-size: 26px; font-weight: 600; color: var(--color-primary-dark); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+:root[data-theme='dark'] .cob-title { color: var(--text-main); }
+.cob-big { font-family: var(--font-heading); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cob-bad { color: var(--color-danger); }
+.cob-good { color: var(--color-success); font-weight: 600; }
+.cob-flat { padding: 0; }
+.cob-barra { display: flex; gap: 2px; height: 12px; border-radius: 99px; overflow: hidden; background: var(--bg-muted); }
+.cob-barra span { min-width: 0; }
+.cob-t-PREVENTIVA { background: #9db4d6; }
+.cob-t-ADMINISTRATIVA { background: #d9a441; }
+.cob-t-PREJURIDICA { background: #c4631d; }
+.cob-t-JURIDICA { background: #8f1d14; }
+.cob-tramo { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-main); font-size: 12px; font-weight: 600; cursor: pointer; }
+.cob-tramo strong { font-family: var(--font-heading); font-size: 18px; font-variant-numeric: tabular-nums; }
+.cob-tramo small { color: var(--text-muted); font-weight: 400; }
+.cob-tramo.on { border: 2px solid var(--color-primary); background: var(--color-primary-soft); padding: 11px 13px; }
+.cob-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.cob-check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.cob-link { padding: 0; font-weight: 600; text-align: left; white-space: normal; }
+.rec-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.cob-dias { font-weight: 700; }
+.cob-d-ADMINISTRATIVA { color: var(--color-warning); }
+.cob-d-PREJURIDICA, .cob-d-JURIDICA { color: var(--color-danger); }
+.cob-foot { margin: 0; padding: 12px 20px; border-top: 1px solid var(--border-subtle); }
+.cob-back { justify-self: start; padding-left: 0; }
+.cob-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; align-items: start; }
+@media (max-width: 1000px) { .cob-cols { grid-template-columns: minmax(0, 1fr); } }
+.cob-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cob-promesa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 10px 12px; border: 1px solid var(--color-gold); background: var(--color-gold-soft); border-radius: 10px; }
+.cob-promesa legend { font-size: 12px; font-weight: 700; color: var(--color-gold-text); padding: 0 4px; }
+.cob-historial { list-style: none; margin: 0; padding: 0; }
+.cob-historial li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--border-subtle); }
+.cob-historial li:first-child { border-top: 0; }
+.cob-historial p { margin: 2px 0; font-size: 13.5px; color: var(--text-secondary); white-space: pre-wrap; }
+.cob-dl { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13.5px; }
+.cob-dl dt { color: var(--text-muted); }
+.cob-dl dd { margin: 0; overflow-wrap: anywhere; }

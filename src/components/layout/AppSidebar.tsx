@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, BookOpen, BookText, Briefcase, Building2, Calculator, ChevronRight, ClipboardList, Clock, CreditCard, Crown, Database, Files, FileText, GitBranch, HandCoins, Handshake, Landmark, LayoutDashboard, ListTree, Lock, Scale, Wallet, UserCheck, Package, PenLine, Percent, PlugZap, Receipt, Settings, Settings2, ShieldCheck, ShieldPlus, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookOpen, BookText, Briefcase, Building2, Calculator, ChevronRight, ClipboardList, Clock, CreditCard, Crown, Database, Files, FileText, GitBranch, HandCoins, Handshake, Landmark, LayoutDashboard, ListTree, Lock, PhoneCall, Scale, Wallet, UserCheck, Package, PenLine, Percent, PlugZap, Receipt, Settings, Settings2, ShieldCheck, ShieldPlus, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react';
 import type { SecurityUser } from '../../api';
 import { BrandMark, SOFTWARE, type Branding } from '../../branding';
 
@@ -74,6 +74,7 @@ const SECCIONES: Array<{ titulo: string | null; items: Item[] }> = [
     { codigo: 'comerciales', label: 'Comerciales', icon: Briefcase },
     { codigo: 'creditos', label: 'Créditos', icon: CreditCard },
     { codigo: 'recaudo', label: 'Pagos y facturación', icon: Receipt },
+    { codigo: 'cobranza', label: 'Cobranza', icon: PhoneCall },
     { codigo: 'contabilidad', label: 'Contabilidad', icon: BookOpen },
     { codigo: 'reportes', label: 'Reporte de créditos', icon: BarChart3 },
     { codigo: 'empresas', label: 'Empresas', icon: Building2 },
