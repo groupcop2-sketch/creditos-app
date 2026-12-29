@@ -42,7 +42,7 @@ export const TrasladoPagaduriaPanel: React.FC<Props> = ({ token, creditoId, empr
       const r = await api.trasladarPagaduria(token, creditoId, {
         idEmpresa: destino === COBRO_DIRECTO ? null : Number(destino), fechaEfectiva: fecha, motivo, observacion: observacion.trim() || null
       });
-      setAviso(`Crédito trasladado a ${r.empresaNueva ?? 'cobro directo'}. Saldo pendiente: ${formatMoney(r.saldo)}.`);
+      setAviso(`Crédito trasladado a ${r.empresaNueva ?? 'cobro directo'}. Saldo pendiente: ${formatMoney(r.saldo)}.${r.empleadoInactivado ? ` El empleado quedó inactivo en ${r.empresaAnterior ?? 'la pagaduría anterior'}.` : ''}`);
       setAbierto(false); setDestino(''); setObservacion('');
       await cargar();
       await onTrasladado();
@@ -74,7 +74,7 @@ export const TrasladoPagaduriaPanel: React.FC<Props> = ({ token, creditoId, empr
               <option value={COBRO_DIRECTO}>Cobro directo (sin pagaduría por ahora)</option>
               {empresas.filter((e) => e.nombre !== empresaActual).map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
             </select>
-            <small>Si la empresa no aparece, créala primero en Empresas.</small>
+            <small>El empleado debe estar registrado en la nueva empresa (Empresas → Empleados). Con despido, renuncia o cambio de empleador se inactiva en la anterior.</small>
           </label>
           <label className="estudio-field">
             <span>Motivo</span>

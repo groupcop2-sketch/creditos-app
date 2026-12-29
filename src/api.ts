@@ -1948,7 +1948,7 @@ export const api = {
   listEstudiosCredito: (token: string, creditoId: number) => request<EstudioCreditoRow[]>(`/api/v1/creditos/${creditoId}/estudios`, {}, token),
   listTrasladosCredito: (token: string, creditoId: number) => request<TrasladoCredito[]>(`/api/v1/creditos/${creditoId}/traslados`, {}, token),
   trasladarPagaduria: (token: string, creditoId: number, body: { idEmpresa: number | null; fechaEfectiva: string; motivo: string; observacion: string | null }) =>
-    request<{ id: number; empresaAnterior: string | null; empresaNueva: string | null; saldo: number }>(`/api/v1/creditos/${creditoId}/traslado-pagaduria`, { method: 'POST', body: JSON.stringify(body) }, token),
+    request<{ id: number; empresaAnterior: string | null; empresaNueva: string | null; saldo: number; empleadoInactivado: boolean }>(`/api/v1/creditos/${creditoId}/traslado-pagaduria`, { method: 'POST', body: JSON.stringify(body) }, token),
   condicionesCredito: (token: string, creditoId: number) => request<CondicionesCredito>(`/api/v1/creditos/${creditoId}/condiciones`, {}, token),
   simularCondiciones: (token: string, creditoId: number, body: EntradaCondiciones) =>
     request<SimulacionCondiciones>(`/api/v1/creditos/${creditoId}/condiciones/simular`, { method: 'POST', body: JSON.stringify(body) }, token),
