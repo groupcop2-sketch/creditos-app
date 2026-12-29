@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Banknote, CheckCircle2, Landmark, ReceiptText, Wallet } from 'lucide-react';
-import { api, type CreditoDesembolsoRow, type CreditoLiquidacionDefinitivaRow, type CreditoRow, type CuentaEgresoRow, type FondeoDisponibleRow } from '../../api';
+import { ArrowRight, Banknote, CheckCircle2, HandCoins, Landmark, ReceiptText, Wallet } from 'lucide-react';
+import { api, type ComprasCarteraDesembolso, type DestinoCompra, type CreditoDesembolsoRow, type CreditoLiquidacionDefinitivaRow, type CreditoRow, type CuentaEgresoRow, type FondeoDisponibleRow } from '../../api';
 
 export type DesembolsoForm = {
   valorDesembolso: string;
@@ -14,6 +14,7 @@ export type DesembolsoForm = {
   observacion: string;
   idCuentaEgreso: string;
   fechaConsignacion: string;
+  compras: DestinoCompra[];
 };
 
 type Props = {
@@ -36,7 +37,17 @@ const fecha = (iso?: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T00:0
 export const DesembolsoPanel: React.FC<Props> = ({ token, credito, liquidacion, desembolsos, form, onChange, onSubmit, fondeoDisponible, readOnly, loading, formatMoney }) => {
   const [cuentas, setCuentas] = useState<CuentaEgresoRow[]>([]);
   const [siguiente, setSiguiente] = useState('');
+  const [plan, setPlan] = useState<ComprasCarteraDesembolso | null>(null);
   const set = (patch: Partial<DesembolsoForm>) => onChange((c: DesembolsoForm) => ({ ...c, ...patch }));
+  const destino = (id: number) => form.compras.find((d) => d.idCompraCartera === id);
+  const setDestino = (id: number, patch: Partial<DestinoCompra> | null) => onChange((c: DesembolsoForm) => ({
+    ...c,
+    compras: [...c.compras.filter((d) => d.idCompraCartera !== id), ...(patch ? [{ ...c.compras.find((d) => d.idCompraCartera === id), ...patch, idCompraCartera: id } as DestinoCompra] : [])]
+  }));
+
+  useEffect(() => {
+    api.comprasCarteraDesembolso(token, credito.id).then(setPlan).catch(() => setPlan(null));
+  }, [token, credito.id, desembolsos.length]);
 
   useEffect(() => {
     if (readOnly) return;
@@ -49,14 +60,27 @@ export const DesembolsoPanel: React.FC<Props> = ({ token, credito, liquidacion, 
 
   const vigentes = desembolsos.filter((d) => d.estadoDesembolso !== 'ANULADO');
   const descuentos = (liquidacion?.conceptos ?? []).filter((c) => c.clase === 'DESCUENTO_DESEMBOLSO' && Number(c.valorCalculado) > 0);
+  const compras = plan?.modalidad !== 'EFECTIVO' ? plan?.compras ?? [] : [];
+  // Display only: the API recomputes the split (real balance for cruces) and rejects anything inconsistent.
+  const valorCompra = (id: number, declarado: number) => {
+    const d = destino(id);
+    return d?.tipo === 'CRUCE' ? plan?.propios.find((p) => p.id === d.idCreditoCruce)?.saldo ?? 0 : declarado;
+  };
+  const totalCompras = compras.reduce((s, c) => s + valorCompra(c.id, c.valor), 0);
+  const efectivo = liquidacion ? Math.round((liquidacion.valorDesembolso - totalCompras) * 100) / 100 : 0;
+  const sinDestino = compras.filter((c) => { const d = destino(c.id); return !d || (d.tipo === 'CRUCE' ? !d.idCreditoCruce : !d.banco?.trim() || !d.tipoCuenta || !d.numeroCuenta?.trim()); });
+  const pideCuentaCliente = !compras.length || efectivo > 0;
   const faltan = [
     !liquidacion && 'liquidación definitiva',
     !form.idCuentaEgreso && 'medio de pago',
-    !form.bancoDestino.trim() && 'banco destino',
-    !form.tipoCuenta.trim() && 'tipo de cuenta',
-    !form.numeroCuenta.trim() && 'número de cuenta',
-    !form.fechaDesembolso && 'fecha de egreso'
+    pideCuentaCliente && !form.bancoDestino.trim() && 'banco destino',
+    pideCuentaCliente && !form.tipoCuenta.trim() && 'tipo de cuenta',
+    pideCuentaCliente && !form.numeroCuenta.trim() && 'número de cuenta',
+    !form.fechaDesembolso && 'fecha de egreso',
+    sinDestino.length > 0 && `cómo se paga la deuda con ${sinDestino.map((c) => c.entidad).join(', ')}`,
+    compras.length > 0 && efectivo < 0 && 'el desembolso no alcanza para las deudas'
   ].filter(Boolean) as string[];
+  const girosVigentes = (plan?.giros ?? []).filter((g) => g.estado !== 'ANULADO');
 
   return (
     <section className="desembolso-panel" aria-labelledby="desembolso-title">
@@ -105,6 +129,16 @@ export const DesembolsoPanel: React.FC<Props> = ({ token, credito, liquidacion, 
               <br /><small>{d.medioPago ?? 'Medio de pago no registrado'} <ArrowRight size={12} aria-hidden="true" /> {d.bancoDestino} {d.tipoCuenta} {d.numeroCuenta}{d.usuario ? ` · ${d.usuario}` : ''}</small>
             </p>
           ))}
+          {girosVigentes.length > 0 && (
+            <ul className="desembolso-giros">
+              {girosVigentes.map((g) => (
+                <li key={g.id}>
+                  <strong>{g.tipo === 'CRUCE' ? 'Cruce' : g.numeroEgreso}</strong> · {formatMoney(g.valor)} · {g.tipo === 'CRUCE' ? `cancela ${g.beneficiario}` : g.beneficiario}
+                  {g.tipo !== 'CRUCE' && <small> {g.banco} {g.tipoCuenta} {g.numeroCuenta}</small>}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -128,7 +162,46 @@ export const DesembolsoPanel: React.FC<Props> = ({ token, credito, liquidacion, 
             </label>
           </fieldset>
 
-          <fieldset>
+          {compras.length > 0 && (
+            <fieldset className="desembolso-compras">
+              <legend><HandCoins size={15} aria-hidden="true" /> Pago de cartera ({plan?.modalidad === 'MIXTO' ? 'mixto' : 'compra de cartera'})</legend>
+              {compras.map((c) => {
+                const d = destino(c.id);
+                const valor = d ? valorCompra(c.id, c.valor) : null;
+                return (
+                  <div key={c.id} className="desembolso-compra span-4">
+                    <p><strong>{c.entidad}</strong> · declarado {formatMoney(c.valor)}{valor !== null && valor !== c.valor ? ` · se paga ${formatMoney(valor)}` : ''}</p>
+                    <label className="span-2">
+                      <span>Cómo se paga *</span>
+                      <select required value={d ? (d.tipo === 'CRUCE' ? `c${d.idCreditoCruce ?? ''}` : 'e') : ''}
+                        onChange={(e) => setDestino(c.id, !e.target.value ? null : e.target.value === 'e' ? { tipo: 'ENTIDAD', idCreditoCruce: null } : { tipo: 'CRUCE', idCreditoCruce: Number(e.target.value.slice(1)) })}>
+                        <option value="">Selecciona…</option>
+                        <option value="e">Transferencia a {c.entidad}</option>
+                        {(plan?.propios ?? []).map((p) => <option key={p.id} value={`c${p.id}`}>Cruce: cancela {p.consecutivo} (saldo {formatMoney(p.saldo)})</option>)}
+                      </select>
+                    </label>
+                    {d?.tipo === 'ENTIDAD' && (
+                      <>
+                        <label><span>Banco *</span><input required value={d.banco ?? ''} onChange={(e) => setDestino(c.id, { banco: e.target.value })} /></label>
+                        <label>
+                          <span>Tipo *</span>
+                          <select required value={d.tipoCuenta ?? ''} onChange={(e) => setDestino(c.id, { tipoCuenta: e.target.value })}>
+                            <option value="">Selecciona…</option>
+                            <option value="AHORROS">Ahorros</option>
+                            <option value="CORRIENTE">Corriente</option>
+                          </select>
+                        </label>
+                        <label className="span-2"><span>Número de cuenta *</span><input required inputMode="numeric" value={d.numeroCuenta ?? ''} onChange={(e) => setDestino(c.id, { numeroCuenta: e.target.value })} /></label>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+              <p className="desembolso-compras-total span-4">Deudas {formatMoney(totalCompras)} · al cliente {formatMoney(Math.max(efectivo, 0))}</p>
+            </fieldset>
+          )}
+
+          {pideCuentaCliente && <fieldset>
             <legend><Wallet size={15} aria-hidden="true" /> Cuenta del cliente</legend>
             <label><span>Banco *</span><input required value={form.bancoDestino} onChange={(e) => set({ bancoDestino: e.target.value })} /></label>
             <label>
@@ -139,7 +212,7 @@ export const DesembolsoPanel: React.FC<Props> = ({ token, credito, liquidacion, 
               </select>
             </label>
             <label className="span-2"><span>Número de cuenta *</span><input required inputMode="numeric" value={form.numeroCuenta} onChange={(e) => set({ numeroCuenta: e.target.value })} /></label>
-          </fieldset>
+          </fieldset>}
 
           <fieldset>
             <legend><ReceiptText size={15} aria-hidden="true" /> Egreso</legend>

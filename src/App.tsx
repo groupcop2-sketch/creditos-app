@@ -51,6 +51,7 @@ import { AppSidebar, codigoContabilidad, codigoDeTab, contabilidadSubmodules, co
 import { AppTopBar } from './components/layout/AppTopBar';
 import {
   api,
+  type DestinoCompra,
   type AddressCatalogs,
   type DocumentoParaFirma,
   type TipoDocumentoFirma,
@@ -1391,7 +1392,8 @@ function App() {
     comprobantePago: '',
     observacion: '',
     idCuentaEgreso: '',
-    fechaConsignacion: ''
+    fechaConsignacion: '',
+    compras: [] as DestinoCompra[]
   });
   const [fondeoDisponible, setFondeoDisponible] = useState<FondeoDisponibleRow[]>([]);
   const [creditoFondeoForm, setCreditoFondeoForm] = useState({
@@ -4688,10 +4690,11 @@ function App() {
         comprobantePago: creditoDesembolsoForm.comprobantePago || creditoDesembolsoForm.referenciaPago || null,
         idCuentaEgreso: creditoDesembolsoForm.idCuentaEgreso ? Number(creditoDesembolsoForm.idCuentaEgreso) : null,
         fechaConsignacion: creditoDesembolsoForm.fechaConsignacion || null,
-        observacion: creditoDesembolsoForm.observacion || null
+        observacion: creditoDesembolsoForm.observacion || null,
+        compras: creditoDesembolsoForm.compras.length ? creditoDesembolsoForm.compras : null
       });
       applyCreditoExpediente(expediente);
-      setCreditoDesembolsoForm((current) => ({ ...current, idInversion: '', valorFondeo: '', numeroOrden: '', comprobantePago: '', observacion: '' }));
+      setCreditoDesembolsoForm((current) => ({ ...current, idInversion: '', valorFondeo: '', numeroOrden: '', comprobantePago: '', observacion: '', compras: [] }));
       const refreshed = await api.listCreditos(session.token);
       setCreditos(refreshed);
       setMessage('Desembolso registrado');

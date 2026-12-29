@@ -9823,3 +9823,10 @@ input, select, textarea { border-radius: 7px; box-shadow: none; }
 .cob-dias-input input { width: 80px; }
 .cob-check { justify-content: flex-start; }
 .cob-check input[type="checkbox"] { flex: none; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; box-shadow: none; accent-color: var(--color-primary); }
+
+/* Desembolso: pago de cartera (mixto / compra de cartera) */
+.desembolso-compra { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 12px; border: 1px solid var(--input-border); border-radius: 10px; }
+.desembolso-compra > p { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--text-main); }
+.desembolso-compras-total { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-main); }
+.desembolso-giros { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-main); }
+.desembolso-giros small { color: var(--text-secondary); }

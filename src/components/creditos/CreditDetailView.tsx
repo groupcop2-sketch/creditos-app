@@ -16,7 +16,7 @@ import { AjusteCondicionesPanel } from './AjusteCondicionesPanel';
 import { SoportesClientePanel } from './SoportesClientePanel';
 import { TrasladoPagaduriaPanel } from './TrasladoPagaduriaPanel';
 import { RadicacionResumen } from './RadicacionResumen';
-import { DesembolsoPanel } from './DesembolsoPanel';
+import { DesembolsoPanel, type DesembolsoForm } from './DesembolsoPanel';
 import { VisacionPanel } from './VisacionPanel';
 import { CreditoDetallePanel } from './CreditoDetallePanel';
 import { DocumentosAdicionalesPanel } from './DocumentosAdicionalesPanel';
@@ -99,6 +99,7 @@ export interface CreditDetailViewProps {
     observacion: string;
     idCuentaEgreso: string;
     fechaConsignacion: string;
+    compras: DesembolsoForm['compras'];
   };
   onChangeDesembolsoForm?: React.Dispatch<React.SetStateAction<any>>;
   onRegistrarDesembolso?: () => Promise<void>;

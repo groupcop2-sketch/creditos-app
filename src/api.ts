@@ -932,6 +932,13 @@ export type ProductosCreditoCatalogs = {
 };
 
 export type LineaNegocio = { id: number; nombre: string };
+export type DestinoCompra = { idCompraCartera: number; tipo: 'ENTIDAD' | 'CRUCE'; banco?: string; tipoCuenta?: string; numeroCuenta?: string; idCreditoCruce?: number | null };
+export type ComprasCarteraDesembolso = {
+  modalidad: ModalidadDesembolso;
+  compras: { id: number; entidad: string; valor: number }[];
+  propios: { id: number; consecutivo: string; saldo: number }[];
+  giros: { id: number; tipo: 'CLIENTE' | 'ENTIDAD' | 'CRUCE'; beneficiario: string; banco: string | null; tipoCuenta: string | null; numeroCuenta: string | null; valor: number; numeroEgreso: string | null; estado: string }[];
+};
 export type TrasladoCredito = { id: number; empresaAnterior: string | null; empresaNueva: string | null; fechaEfectiva: string; motivo: string; observacion: string | null; saldo: number; usuario: string | null; fecha: string };
 
 export type TipoEstudio = 'LIBRANZA' | 'LIBRE_INVERSION';
@@ -1884,6 +1891,8 @@ export const api = {
     request<CreditoExpediente>(`/api/v1/creditos/liquidaciones/${liquidacionId}/anulacion`, { method: 'POST', body: JSON.stringify(body) }, token),
   decideCredito: (token: string, creditoId: number, body: unknown) =>
     request<CreditoExpediente>(`/api/v1/creditos/${creditoId}/decision`, { method: 'POST', body: JSON.stringify(body) }, token),
+  comprasCarteraDesembolso: (token: string, creditoId: number) =>
+    request<ComprasCarteraDesembolso>(`/api/v1/creditos/${creditoId}/desembolso/compras-cartera`, {}, token),
   registrarDesembolso: (token: string, creditoId: number, body: unknown) =>
     request<CreditoExpediente>(`/api/v1/creditos/${creditoId}/desembolso`, { method: 'POST', body: JSON.stringify(body) }, token),
   listCuentasEgreso: (token: string, activas = false) =>
