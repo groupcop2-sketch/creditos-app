@@ -346,6 +346,7 @@ export type EmpleadoEmpresaRow = {
   idTipoContrato: number | null;
   tipoContrato: string | null;
   salario: number | null;
+  neto: number | null;
   idBanco: number | null;
   banco: string | null;
   idTipoCuenta: number | null;
@@ -1419,6 +1420,7 @@ export type CreditoExpediente = {
   pagos: CreditoPagoRow[];
   extracto: CreditoExtractoRow[];
   perfilCliente: {
+    netoEstimado: number | null;
     portal: {
       id: number | null;
       nombre: string | null;
@@ -1436,6 +1438,7 @@ export type CreditoExpediente = {
       nombre: string | null;
       cargo: string | null;
       salario: number | null;
+      neto: number | null;
       banco: string | null;
       tipoCuenta: string | null;
       cuentaNomina: string | null;

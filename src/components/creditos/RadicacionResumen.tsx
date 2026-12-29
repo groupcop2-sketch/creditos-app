@@ -90,7 +90,7 @@ export const RadicacionResumen: React.FC<Props> = ({ token, credito, expediente,
           <Row label="Tipo de contrato" value={show(portal?.tipoContrato)} />
           <Row label="Fecha de ingreso" value={date(portal?.fechaIngreso)} />
           <Row label="Salario" value={portal?.salario != null || empleado?.salario != null ? formatMoney(portal?.salario ?? empleado?.salario) : '—'} />
-          <Row label="Salario neto" value={portal?.neto != null ? formatMoney(portal.neto) : '—'} />
+          <Row label="Salario neto" value={expediente?.perfilCliente?.netoEstimado != null ? formatMoney(expediente.perfilCliente.netoEstimado) : '—'} />
           <Row label="Embargos" value={yesNo(portal?.tieneEmbargos)} />
         </dl>
       </section>

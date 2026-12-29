@@ -22,11 +22,11 @@ type Props = {
 
 const VACIO = {
   idTipoIdentificacion: '', identificacion: '', primerNombre: '', segundoNombre: '', primerApellido: '', segundoApellido: '', correo: '', telefono: '',
-  cargo: '', idTipoContrato: '', salario: '', fechaIngreso: '', idBanco: '', idTipoCuenta: '', cuentaNomina: '', idEstadoCivil: '', personasCargo: '', idTipoVivienda: ''
+  cargo: '', idTipoContrato: '', salario: '', neto: '', fechaIngreso: '', idBanco: '', idTipoCuenta: '', cuentaNomina: '', idEstadoCivil: '', personasCargo: '', idTipoVivienda: ''
 };
 type Form = typeof VACIO;
-const NUMERICOS = ['idTipoIdentificacion', 'idTipoContrato', 'salario', 'idBanco', 'idTipoCuenta', 'idEstadoCivil', 'personasCargo', 'idTipoVivienda'];
-const PLANTILLA = 'identificacion;primerNombre;segundoNombre;primerApellido;segundoApellido;correo;telefono;cargo;salario;cuentaNomina;fechaIngreso';
+const NUMERICOS = ['idTipoIdentificacion', 'idTipoContrato', 'salario', 'neto', 'idBanco', 'idTipoCuenta', 'idEstadoCivil', 'personasCargo', 'idTipoVivienda'];
+const PLANTILLA = 'identificacion;primerNombre;segundoNombre;primerApellido;segundoApellido;correo;telefono;cargo;salario;neto;cuentaNomina;fechaIngreso';
 
 /** Empty text becomes null and numeric fields become numbers, as the API expects. */
 const toBody = (values: Record<string, string>) =>
@@ -182,15 +182,16 @@ export const EmpleadosEmpresaPanel: React.FC<Props> = ({ token, notify, empresas
       <section className="rec-panel flush">
         <div className="rec-tscroll">
           <table className="rec-table">
-            <thead><tr><th>Empleado</th><th>Cargo</th><th>Contacto</th><th className="num">Salario</th><th>Cuenta de nómina</th><th>Estado</th><th /></tr></thead>
+            <thead><tr><th>Empleado</th><th>Cargo</th><th>Contacto</th><th className="num">Salario</th><th className="num">Neto (le llega)</th><th>Cuenta de nómina</th><th>Estado</th><th /></tr></thead>
             <tbody>
-              {!visibles.length && <tr><td colSpan={7} className="muted-note">{!empresaId ? 'Selecciona una empresa.' : empleados.length ? 'Ningún empleado coincide con el filtro.' : 'Esta empresa todavía no tiene empleados.'}</td></tr>}
+              {!visibles.length && <tr><td colSpan={8} className="muted-note">{!empresaId ? 'Selecciona una empresa.' : empleados.length ? 'Ningún empleado coincide con el filtro.' : 'Esta empresa todavía no tiene empleados.'}</td></tr>}
               {visibles.map((e) => (
                 <tr key={e.id}>
                   <td><strong>{e.nombreCompleto}</strong><small>{e.identificacion}</small></td>
                   <td>{e.cargo ?? '—'}{e.tipoContrato && <small>{e.tipoContrato}</small>}</td>
                   <td>{e.telefono ?? '—'}{e.correo && <small>{e.correo}</small>}</td>
                   <td className="num">{e.salario == null ? '—' : `$ ${Math.round(Number(e.salario)).toLocaleString('es-CO')}`}{e.tieneEmbargos && <small>Con embargos</small>}</td>
+                  <td className="num">{e.neto == null ? '—' : `$ ${Math.round(Number(e.neto)).toLocaleString('es-CO')}`}</td>
                   <td>{e.cuentaNomina ?? '—'}{e.banco && <small>{e.banco}</small>}</td>
                   <td><Pill tone={inactivo(e) ? 'neutral' : 'good'}>{inactivo(e) ? 'Inactivo' : 'Activo'}</Pill></td>
                   <td>{puedeEditar && <div className="rec-row-actions">
@@ -232,6 +233,7 @@ export const EmpleadosEmpresaPanel: React.FC<Props> = ({ token, notify, empresas
             </label>
             {lista('idTipoContrato', 'Tipo de contrato', catalogs.tiposContrato)}
             {campo('salario', 'Salario', { type: 'number', min: 0, step: 'any' })}
+            {campo('neto', 'Neto que le llega', { type: 'number', min: 0, step: 'any' })}
             {campo('fechaIngreso', 'Fecha de ingreso', { type: 'date' })}
             <label className="inline-check"><input type="checkbox" checked={embargos} onChange={(e) => setEmbargos(e.target.checked)} /> Tiene embargos</label>
           </div>
