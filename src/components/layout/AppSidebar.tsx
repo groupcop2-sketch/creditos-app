@@ -77,7 +77,7 @@ const SECCIONES: Array<{ titulo: string | null; items: Item[] }> = [
     { codigo: 'cobranza', label: 'Cobranza', icon: PhoneCall },
     { codigo: 'contabilidad', label: 'Contabilidad', icon: BookOpen },
     { codigo: 'reportes', label: 'Reporte de créditos', icon: BarChart3 },
-    { codigo: 'empresas', label: 'Empresas', icon: Building2 },
+    { codigo: 'empresas', label: 'Pagadurías', icon: Building2 },
     { codigo: 'socios', label: 'Socios', icon: HandCoins }
   ] },
   { titulo: 'SEGURIDAD', items: [

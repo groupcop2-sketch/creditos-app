@@ -129,7 +129,7 @@ export const VisacionPanel: React.FC<Props> = ({ token, creditoId, readOnly = fa
       )}
 
       <div className="soportes-modalidad">
-        <div><span>Empresa</span><strong>{d.empresa || '—'}</strong></div>
+        <div><span>Pagaduría</span><strong>{d.empresa || '—'}</strong></div>
         <div><span>NIT</span><strong>{d.nit || '—'}</strong></div>
         <div><span>Trabajador</span><strong>{d.trabajador} · {d.cedula}</strong></div>
         <div><span>Préstamo</span><strong>{formatMoney(d.monto)}</strong></div>

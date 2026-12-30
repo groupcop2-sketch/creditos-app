@@ -49,7 +49,7 @@ export const CierreTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
     <section className="rec-panel flush">
       <div className="rec-tscroll">
         <table className="rec-table">
-          <thead><tr><th>Empresa</th><th>Estado</th><th className="num">Cuotas pagadas</th><th className="num">Cuotas con saldo</th><th className="num">Pasa al mes siguiente</th><th className="num">A reclamar</th><th className="num">Saldo a favor</th></tr></thead>
+          <thead><tr><th>Pagaduría</th><th>Estado</th><th className="num">Cuotas pagadas</th><th className="num">Cuotas con saldo</th><th className="num">Pasa al mes siguiente</th><th className="num">A reclamar</th><th className="num">Saldo a favor</th></tr></thead>
           <tbody>
             {!e.cuentas.length && <tr><td colSpan={7} className="muted-note">No hay cuentas de cobro en este periodo.</td></tr>}
             {e.cuentas.map((c) => (

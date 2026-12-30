@@ -154,7 +154,7 @@ export const EmpleadosEmpresaPanel: React.FC<Props> = ({ token, notify, empresas
     <div className="rec-stack">
       <section className="rec-panel">
         <div className="rec-actions">
-          <h2 className="rec-spacer">Empleados de la empresa</h2>
+          <h2 className="rec-spacer">Empleados de la pagaduría</h2>
           {puedeCargar && (
             <>
               <button type="button" className="rec-btn link" onClick={() => descargar(new Blob(['\uFEFF' + PLANTILLA + '\r\n'], { type: 'text/csv' }), 'plantilla-empleados.csv')}><Download size={15} aria-hidden="true" /> Plantilla CSV</button>

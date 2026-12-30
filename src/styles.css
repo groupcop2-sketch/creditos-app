@@ -9830,3 +9830,23 @@ input, select, textarea { border-radius: 7px; box-shadow: none; }
 .desembolso-compras-total { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-main); }
 .desembolso-giros { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-main); }
 .desembolso-giros small { color: var(--text-secondary); }
+
+/* Rechazar crédito: whole-credit rejection from the actions menu */
+.credit-actions-option.danger strong, .credit-actions-option.danger .credit-actions-icon { color: var(--color-danger, #b91c1c); }
+.rechazo-dialog { width: min(480px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 22px 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3); color: var(--text-main); background: var(--bg-surface, #fff); }
+.rechazo-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+.rechazo-dialog h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 17px; color: var(--color-danger, #b91c1c); }
+.rechazo-dialog p { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.rechazo-dialog label { display: grid; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.rechazo-dialog textarea { width: 100%; padding: 10px; border: 1px solid var(--input-border); border-radius: 8px; font: inherit; font-size: 14px; resize: vertical; }
+.rechazo-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.rechazo-confirm { border: 0; border-radius: 8px; padding: 9px 16px; background: var(--color-danger, #b91c1c); color: #fff; font-weight: 600; cursor: pointer; }
+.rechazo-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Editar resumen del crédito (product, amount, term) */
+.resumen-editar-btn { margin: 10px 16px 14px; display: inline-flex; align-items: center; gap: 6px; }
+.resumen-editar { display: grid; gap: 10px; padding: 12px 16px 16px; border-top: 1px solid var(--border-subtle); }
+.resumen-editar label { display: grid; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+.resumen-editar input, .resumen-editar select { height: 36px; padding: 0 10px; border: 1px solid var(--input-border); border-radius: 8px; font: inherit; font-size: 14px; background: var(--bg-surface); color: var(--text-main); }
+.resumen-editar small { font-size: 12px; color: var(--text-muted); }
+.resumen-editar-actions { display: flex; justify-content: flex-end; gap: 8px; }

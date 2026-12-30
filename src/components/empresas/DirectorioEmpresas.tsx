@@ -59,7 +59,7 @@ export const DirectorioEmpresas: React.FC<Props> = ({ empresas, empresa, onSelec
     <div className="dir-grid">
       <aside className="rec-panel dir-lista">
         <div className="rec-actions">
-          <h2 className="rec-spacer">Empresas</h2>
+          <h2 className="rec-spacer">Pagadurías</h2>
           <span className="rec-hint">{visibles.length === empresas.length ? empresas.length : `${visibles.length} de ${empresas.length}`}</span>
         </div>
         <label className="rec-field"><span>Buscar</span><input type="search" placeholder="Nombre, NIT o código" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} /></label>

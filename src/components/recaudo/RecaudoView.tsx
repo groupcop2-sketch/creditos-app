@@ -92,16 +92,16 @@ const ResumenTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
         <div className="rec-kpi"><span>Total por cobrar</span><strong>{money(total)}</strong><small>{r.empresas.reduce((s, e) => s + e.creditos, 0)} créditos en {new Set(r.empresas.map((e) => e.id)).size} empresas</small></div>
         <div className="rec-kpi"><span>Recaudado y aplicado</span><strong>{money(rec)}</strong><div className="rec-bar" role="img" aria-label={`${pct} % recaudado`}><i style={{ width: `${pct}%` }} /></div><small>{pct} % del cobro</small></div>
         <div className="rec-kpi"><span>Por recaudar</span><strong>{money(total - rec)}</strong><small>incluye diferencias por reclamar</small></div>
-        <div className="rec-kpi"><span>Empresas sin conciliar</span><strong>{pendientes.length}</strong><small>{proximo ? `próximo límite de giro ${fecha(proximo)}` : 'todo conciliado'}</small></div>
+        <div className="rec-kpi"><span>Pagadurías sin conciliar</span><strong>{pendientes.length}</strong><small>{proximo ? `próximo límite de giro ${fecha(proximo)}` : 'todo conciliado'}</small></div>
       </div>
       <section className="rec-panel flush">
-        <div className="rec-panel-head"><h2>Empresas de {r.nombre}</h2><span className="rec-hint">La fecha límite es 3 días hábiles después del pago de la nómina (Ley 1527, art. 6).</span></div>
+        <div className="rec-panel-head"><h2>Pagadurías de {r.nombre}</h2><span className="rec-hint">La fecha límite es 3 días hábiles después del pago de la nómina (Ley 1527, art. 6).</span></div>
         {!r.empresas.length ? (
           <div className="rec-empty"><Receipt size={28} aria-hidden="true" /><p>No hay cuotas por cobrar en {r.nombre}. Las cuotas aparecen aquí cuando se desembolsan créditos de libranza con empresa asignada.</p></div>
         ) : (
           <div className="rec-tscroll">
             <table className="rec-table">
-              <thead><tr><th>Empresa</th><th>Línea</th><th className="num">Créditos</th><th className="num">Cobrado</th><th className="num">Recibido</th><th className="num">Diferencia</th><th>Límite de giro</th><th>Estado</th><th /></tr></thead>
+              <thead><tr><th>Pagaduría</th><th>Línea</th><th className="num">Créditos</th><th className="num">Cobrado</th><th className="num">Recibido</th><th className="num">Diferencia</th><th>Límite de giro</th><th>Estado</th><th /></tr></thead>
               <tbody>
                 {r.empresas.map((e) => (
                   <tr key={`${e.id}-${e.lineaId}`}>

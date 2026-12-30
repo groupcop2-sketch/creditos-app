@@ -17,12 +17,14 @@ import { SoportesClientePanel } from './SoportesClientePanel';
 import { TrasladoPagaduriaPanel } from './TrasladoPagaduriaPanel';
 import { RadicacionResumen } from './RadicacionResumen';
 import { DesembolsoPanel, type DesembolsoForm } from './DesembolsoPanel';
+import { RechazarCreditoDialog } from './RechazarCreditoDialog';
+import { EditarResumenCredito } from './EditarResumenCredito';
 import { VisacionPanel } from './VisacionPanel';
 import { CreditoDetallePanel } from './CreditoDetallePanel';
 import { DocumentosAdicionalesPanel } from './DocumentosAdicionalesPanel';
 import { AsignarAsesor } from './AsignarAsesor';
 import { DocuSignStateMachine } from '../docusign/DocuSignStateMachine';
-import { Banknote, Building2, CalendarDays, Check, ChevronDown, ChevronRight, Download, MoreVertical, RefreshCw, ClipboardList, Clock3, FileText, History, Info, LockKeyhole, Mail, MessageSquare, Package, Percent, Phone, Search, ShieldCheck, UserRound, Users, Wallet } from 'lucide-react';
+import { XCircle, Banknote, Building2, CalendarDays, Check, ChevronDown, ChevronRight, Download, MoreVertical, RefreshCw, ClipboardList, Clock3, FileText, History, Info, LockKeyhole, Mail, MessageSquare, Package, Percent, Phone, Search, ShieldCheck, UserRound, Users, Wallet } from 'lucide-react';
 
 const ESTADO_ETAPA_LABEL: Record<string, string> = {
   APROBADA: 'Aprobada',
@@ -170,6 +172,8 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
   const [openDocMenuId, setOpenDocMenuId] = useState<number | null>(null);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [showHistorialModal, setShowHistorialModal] = useState(false);
+  const [showRechazo, setShowRechazo] = useState(false);
+  const puedeRechazar = Boolean(expediente?.puedeRechazar && permisos?.includes('creditos:update'));
   const actionsId = useId();
   const actionsTrigger = useRef<HTMLButtonElement>(null);
   const actionsMenu = useRef<HTMLDivElement>(null);
@@ -343,6 +347,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
               {envelope?.estado === 'COMPLETED' && onDownloadSignedPdf && <button type="button" role="menuitem" className="credit-actions-option" disabled={loading} onClick={() => { setQuickActionsOpen(false); void onDownloadSignedPdf(envelope.envelopeId); }}><span className="credit-actions-icon"><Download size={21} /></span><span><strong>Descargar PDF firmado</strong><small>Obtén los documentos completados</small></span><ChevronRight size={17} /></button>}
               <div className="credit-actions-separator" />
               <button type="button" role="menuitem" className="credit-actions-option" onClick={() => { setQuickActionsOpen(false); setShowHistorialModal(true); }}><span className="credit-actions-icon"><History size={22} /></span><span><strong>Ver historial de acciones</strong><small>Registro de actividades</small></span><ChevronRight size={17} /></button>
+              {puedeRechazar && <button type="button" role="menuitem" className="credit-actions-option danger" onClick={() => { setQuickActionsOpen(false); setShowRechazo(true); }}><span className="credit-actions-icon"><XCircle size={21} /></span><span><strong>Rechazar crédito</strong><small>Rechaza el crédito completo, en cualquier etapa</small></span><ChevronRight size={17} /></button>}
             </div>}
           </div>
         </div>
@@ -992,6 +997,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
               <div className="accordion-row"><span className="accordion-row-label"><Percent size={14} />Tasa de interés</span><span className="accordion-row-value">{credito.tasa != null ? credito.tasa + '%' : '—'}</span></div>
               <div className="accordion-row"><span className="accordion-row-label"><Banknote size={14} />Cuota estimada</span><span className="accordion-row-value">{credito.cuotaEstimada != null ? formatMoney(credito.cuotaEstimada) : '—'}</span></div>
               <div className="accordion-row"><span className="accordion-row-label"><ShieldCheck size={14} />Embargos</span><span className="accordion-row-value">{expediente?.perfilCliente?.portal ? (expediente.perfilCliente.portal.tieneEmbargos ? 'Sí' : 'No') : '—'}</span></div>
+              {expediente?.resumenEditable && permisos?.includes('creditos:update') && <EditarResumenCredito key={credito.id} token={token} credito={credito} onGuardado={() => onReloadCredito?.(credito.id)} />}
             </div>}
           </div>
           <div className="accordion-card">
@@ -1132,6 +1138,7 @@ export const CreditDetailView: React.FC<CreditDetailViewProps> = ({
               </footer>
       )}
       </>}
+      {showRechazo && <RechazarCreditoDialog token={token} creditoId={credito.id} consecutivo={credito.consecutivo} onClose={() => setShowRechazo(false)} onRechazado={() => onReloadCredito?.(credito.id)} />}
       {showHistorialModal && <CreditHistoryDrawer credito={credito} records={expediente?.historial ?? []} onClose={() => setShowHistorialModal(false)} />}
     </div>
   );

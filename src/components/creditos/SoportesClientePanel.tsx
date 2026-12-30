@@ -16,7 +16,8 @@ const TIPO_LABEL: Record<SoporteClienteRow['tipo'], string> = {
   CEDULA_REVERSO: 'Cédula · reverso',
   FOTO_ROSTRO: 'Foto del rostro (selfie)',
   CERTIFICADO_COMPRA_CARTERA: 'Certificado de deuda',
-  CERTIFICADO_BANCARIO: 'Certificado bancario'
+  CERTIFICADO_BANCARIO: 'Certificado bancario',
+  VOLANTE_PAGO: 'Volante de pago'
 };
 
 const MODALIDAD_LABEL = { EFECTIVO: 'Consignación', COMPRA_CARTERA: 'Compra de cartera', MIXTO: 'Mixto (consignación + compra de cartera)' };

@@ -1822,19 +1822,19 @@ function App() {
     Object.entries(operativoReporte.resumen).forEach(([key, value]) => lines.push([key, value].map(csvCell).join(';')));
     lines.push('');
     lines.push(['Solicitudes'].map(csvCell).join(';'));
-    lines.push(['Credito', 'Cliente', 'Empresa', 'Producto', 'Estado', 'Fecha', 'Monto', 'Plazo', 'Cuota'].map(csvCell).join(';'));
+    lines.push(['Credito', 'Cliente', 'Pagaduria', 'Producto', 'Estado', 'Fecha', 'Monto', 'Plazo', 'Cuota'].map(csvCell).join(';'));
     operativoReporte.solicitudes.forEach((item) => lines.push([item.credito, item.cliente, item.empresa, item.producto, item.estado, item.fecha, item.monto, item.plazo ?? '', item.cuota ?? ''].map(csvCell).join(';')));
     lines.push('');
     lines.push(['Desembolsos'].map(csvCell).join(';'));
-    lines.push(['Credito', 'Cliente', 'Empresa', 'Fecha', 'Valor', 'Banco', 'Orden', 'Estado', 'Comprobante'].map(csvCell).join(';'));
+    lines.push(['Credito', 'Cliente', 'Pagaduria', 'Fecha', 'Valor', 'Banco', 'Orden', 'Estado', 'Comprobante'].map(csvCell).join(';'));
     operativoReporte.desembolsos.forEach((item) => lines.push([item.credito, item.cliente, item.empresa, item.fechaDesembolso, item.valorDesembolso, item.bancoDestino ?? '', item.numeroOrden ?? '', item.estadoDesembolso, item.comprobantePago ?? ''].map(csvCell).join(';')));
     lines.push('');
     lines.push(['Liquidaciones pendientes'].map(csvCell).join(';'));
-    lines.push(['Credito', 'Cliente', 'Empresa', 'Version', 'Fecha', 'Valor desembolso', 'Valor credito', 'Cuota'].map(csvCell).join(';'));
+    lines.push(['Credito', 'Cliente', 'Pagaduria', 'Version', 'Fecha', 'Valor desembolso', 'Valor credito', 'Cuota'].map(csvCell).join(';'));
     operativoReporte.liquidacionesPendientes.forEach((item) => lines.push([item.credito, item.cliente, item.empresa, item.version, item.fecha, item.valorDesembolso, item.valorCredito, item.cuota].map(csvCell).join(';')));
     lines.push('');
     lines.push(['Comite'].map(csvCell).join(';'));
-    lines.push(['Credito', 'Cliente', 'Empresa', 'Monto', 'Votos', 'Requeridos', 'Fecha'].map(csvCell).join(';'));
+    lines.push(['Credito', 'Cliente', 'Pagaduria', 'Monto', 'Votos', 'Requeridos', 'Fecha'].map(csvCell).join(';'));
     operativoReporte.comite.forEach((item) => lines.push([item.credito, item.cliente, item.empresa, item.monto, item.votos, item.votosRequeridos ?? '', item.fecha].map(csvCell).join(';')));
     downloadTextFile('reporte-operativo-' + new Date().toISOString().slice(0, 10) + '.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
   };
@@ -1865,7 +1865,7 @@ function App() {
     lines.push(['Saldo a favor', carteraReporte.resumen.saldoFavor].map(csvCell).join(';'));
     lines.push('');
     lines.push(['Cuotas'].map(csvCell).join(';'));
-    lines.push(['Credito', 'Cliente', 'Empresa', 'Producto', 'Cuota', 'Vencimiento', 'Estado', 'Dias mora', 'Valor cuota', 'Mora', 'Pagado', 'Saldo'].map(csvCell).join(';'));
+    lines.push(['Credito', 'Cliente', 'Pagaduria', 'Producto', 'Cuota', 'Vencimiento', 'Estado', 'Dias mora', 'Valor cuota', 'Mora', 'Pagado', 'Saldo'].map(csvCell).join(';'));
     carteraReporte.cuotas.forEach((item) => {
       lines.push([
         item.credito,
@@ -1947,7 +1947,7 @@ function App() {
           </div>
           <h2>Cuotas de cartera</h2>
           <table>
-            <thead><tr><th>Credito</th><th>Cliente</th><th>Empresa</th><th>Producto</th><th>Cuota</th><th>Vencimiento</th><th>Estado</th><th>Dias mora</th><th>Saldo</th></tr></thead>
+            <thead><tr><th>Credito</th><th>Cliente</th><th>Pagaduría</th><th>Producto</th><th>Cuota</th><th>Vencimiento</th><th>Estado</th><th>Dias mora</th><th>Saldo</th></tr></thead>
             <tbody>${rows || '<tr><td colspan="9">Sin registros</td></tr>'}</tbody>
           </table>
           ${cuts('Cartera por empresa', carteraReporte.porEmpresa)}
@@ -2953,7 +2953,7 @@ function App() {
         setEditingEmpresa(null);
         setEmpresaTab('directorio');
       }
-      setMessage(editingEmpresa ? 'Empresa actualizada correctamente' : 'Empresa creada correctamente');
+      setMessage(editingEmpresa ? 'Pagaduría actualizada correctamente' : 'Pagaduría creada correctamente');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : editingEmpresa ? 'No se pudo actualizar la empresa' : 'No se pudo crear la empresa');
     } finally {
@@ -5104,7 +5104,7 @@ function App() {
     if (isEmpresasModule) {
       const sub =
         empresaTab === 'registro' ? (editingEmpresa ? 'Editar empresa' : 'Crear empresa') : empresaTab === 'directorio' ? 'Directorio de empresas' : 'Empleados';
-      return { root: 'Empresas', current: sub };
+      return { root: 'Pagadurías', current: sub };
     }
     if (isAliadosModule) {
       const sub = aliadosTab === 'registro' ? (editingAliado ? 'Editar aliado' : 'Crear aliado') : 'Directorio de aliados';
@@ -5221,9 +5221,9 @@ function App() {
               <p className="muted-note">Hola, {portalCliente.nombreCompleto}. Usa el codigo entregado por tu empresa para completar la vinculacion.</p>
               <form className="portal-form" onSubmit={handlePortalCompleteProfile}>
                 <div className="form-section">
-                  <h3>Empresa y contrato</h3>
+                  <h3>Pagaduría y contrato</h3>
                   <div className="field-grid two-cols">
-                    <input required value={portalRegisterForm.codigoEmpresa} onChange={(event) => setPortalRegisterForm((current) => ({ ...current, codigoEmpresa: event.target.value }))} placeholder="Codigo de empresa *" />
+                    <input required value={portalRegisterForm.codigoEmpresa} onChange={(event) => setPortalRegisterForm((current) => ({ ...current, codigoEmpresa: event.target.value }))} placeholder="Código de pagaduría *" />
                     <input required value={portalRegisterForm.cargo} onChange={(event) => setPortalRegisterForm((current) => ({ ...current, cargo: event.target.value }))} placeholder="Ocupacion / Cargo *" />
                     <select required value={portalRegisterForm.idTipoContrato} onChange={(event) => setPortalRegisterForm((current) => ({ ...current, idTipoContrato: event.target.value }))}>
                       <option value="">Tipo de contrato *</option>
@@ -5244,7 +5244,7 @@ function App() {
                 <h2>Bienvenido, {portalCliente.nombreCompleto}</h2>
               </div>
               <div className="summary-grid">
-                <article><span>Empresa</span><strong>{portalCliente.empresa}</strong></article>
+                <article><span>Pagaduría</span><strong>{portalCliente.empresa}</strong></article>
                 <article><span>Identificacion</span><strong>{portalCliente.identificacion}</strong></article>
                 <article><span>Salario</span><strong>{formatMoney(portalCliente.salario)}</strong></article>
                 <article><span>Estado</span><strong>{portalCliente.estado ?? 'Activo'}</strong></article>
@@ -5711,7 +5711,7 @@ function App() {
                 <div className="surface-title"><div><span className="section-kicker">Concentracion</span><h2>Ranking de empresas</h2></div><span>Por monto solicitado</span></div>
                 <div className="table-wrap">
                   <table>
-                    <thead><tr><th>#</th><th>Empresa</th><th>Solicitudes</th><th>Monto</th><th>Participación</th></tr></thead>
+                    <thead><tr><th>#</th><th>Pagaduría</th><th>Solicitudes</th><th>Monto</th><th>Participación</th></tr></thead>
                     <tbody>{(dashboard?.empresas ?? []).map((empresa, index) => {
                       const total = dashboard?.indicadores.montoSolicitado || 1;
                       return <tr key={empresa.empresa}><td>{index + 1}</td><td><strong>{empresa.empresa}</strong></td><td>{empresa.cantidad}</td><td>{formatMoney(empresa.monto)}</td><td><div className="share-cell"><span style={{ width: `${Math.min((empresa.monto / total) * 100, 100)}%` }} /><strong>{((empresa.monto / total) * 100).toFixed(1)}%</strong></div></td></tr>;
@@ -5771,7 +5771,7 @@ function App() {
                 <div className="surface-title"><div><span className="section-kicker">Cartera</span><h2>Vencida y en mora</h2></div><span>{(dashboard?.cartera?.vencida ?? []).length ?? 0} creditos</span></div>
                 <div className="table-wrap">
                   <table>
-                    <thead><tr><th>Credito</th><th>Cliente</th><th>Empresa</th><th>Vence</th><th>Dias mora</th><th>Saldo</th></tr></thead>
+                    <thead><tr><th>Credito</th><th>Cliente</th><th>Pagaduría</th><th>Vence</th><th>Dias mora</th><th>Saldo</th></tr></thead>
                     <tbody>{(dashboard?.cartera.vencida ?? []).map((item) => (
                       <tr key={`${item.credito}-${item.fechaVencimiento}`}><td>{item.credito}</td><td>{item.cliente}</td><td>{item.empresa}</td><td>{item.fechaVencimiento}</td><td>{item.diasMora}</td><td>{formatMoney(item.saldo)}</td></tr>
                     ))}</tbody>
@@ -5807,10 +5807,10 @@ function App() {
               </section>
 
               <section className="surface chart-panel chart-wide">
-                <div className="surface-title"><div><span className="section-kicker">Cortes de cartera</span><h2>Empresa, producto y socio</h2></div></div>
+                <div className="surface-title"><div><span className="section-kicker">Cortes de cartera</span><h2>Pagaduría, producto y socio</h2></div></div>
                 <div className="triple-report-grid">
                   {[
-                    ['Empresa', dashboard?.cartera.porEmpresa ?? []],
+                    ['Pagaduría', dashboard?.cartera.porEmpresa ?? []],
                     ['Producto', dashboard?.cartera.porProducto ?? []],
                     ['Socio fondeador', dashboard?.cartera.porSocio ?? []]
                   ].map(([title, rows]) => (
@@ -5832,14 +5832,14 @@ function App() {
 
         {selectedModule && isEmpresasModule && (
           <section className="pagadurias-view">
-            <ModuloHeader titulo="Empresas y pagadurías" descripcion="Convenios, datos de nómina y empleados de cada empresa pagadora."
-              accion={empresaTab !== 'registro' && session?.user.permissions.includes('empresas:create') ? { texto: 'Nueva empresa', onClick: () => { cancelEditEmpresa(); setEmpresaTab('registro'); } } : undefined} />
-            <ModuloTabs<EmpresaTab> tabs={{ directorio: 'Directorio', registro: editingEmpresa ? 'Editar empresa' : 'Registro', empleados: 'Empleados' }} valor={empresaTab} onChange={setEmpresaTab} />
+            <ModuloHeader titulo="Pagadurías" descripcion="Convenios, datos de nómina y empleados de cada pagaduría."
+              accion={empresaTab !== 'registro' && session?.user.permissions.includes('empresas:create') ? { texto: 'Nueva pagaduría', onClick: () => { cancelEditEmpresa(); setEmpresaTab('registro'); } } : undefined} />
+            <ModuloTabs<EmpresaTab> tabs={{ directorio: 'Directorio', registro: editingEmpresa ? 'Editar pagaduría' : 'Registro', empleados: 'Empleados' }} valor={empresaTab} onChange={setEmpresaTab} />
 
             {empresaTab === 'registro' && (
               <form className="surface pagaduria-form" onSubmit={handleCreateEmpresa}>
                 <div className="surface-title">
-                  <h2>{editingEmpresa ? `Editar empresa · ${editingEmpresa.razonSocial}` : 'Crear empresa'}</h2>
+                  <h2>{editingEmpresa ? `Editar pagaduría · ${editingEmpresa.razonSocial}` : 'Crear pagaduría'}</h2>
                   {editingEmpresa && (
                     <button type="button" className="ghost-button" onClick={cancelEditEmpresa}>Cancelar edición</button>
                   )}
@@ -5855,7 +5855,7 @@ function App() {
                     {
                       id: 'general',
                       title: 'Información general',
-                      subtitle: 'Datos básicos de la empresa',
+                      subtitle: 'Datos básicos de la pagaduría',
                       content: (
                         <div className="form-section">
                           <h3>Informacion general</h3>
@@ -6198,7 +6198,7 @@ function App() {
                       )
                     }
                   ]}
-                  submitButtonText={loading ? 'Guardando...' : 'Guardar empresa'}
+                  submitButtonText={loading ? 'Guardando...' : 'Guardar pagaduría'}
                   submitButtonDisabled={loading}
                   showSubmitAlways={true}
                 />
@@ -7203,7 +7203,7 @@ function App() {
               <div className="cartera-grid">
                 <section className="surface">
                   <div className="surface-title"><div><span className="section-kicker">Solicitudes</span><h2>Ultimas solicitudes</h2></div><span>{(operativoReporte?.solicitudes ?? []).length ?? 0}</span></div>
-                  <div className="table-wrap"><table><thead><tr><th>Credito</th><th>Cliente</th><th>Empresa</th><th>Estado</th><th>Monto</th></tr></thead><tbody>{(operativoReporte?.solicitudes ?? []).slice(0, 12).map((item) => (
+                  <div className="table-wrap"><table><thead><tr><th>Credito</th><th>Cliente</th><th>Pagaduría</th><th>Estado</th><th>Monto</th></tr></thead><tbody>{(operativoReporte?.solicitudes ?? []).slice(0, 12).map((item) => (
                     <tr key={item.credito}><td>{item.credito}</td><td>{item.cliente}</td><td>{item.empresa}</td><td><span className={`status-pill small status-${normalizeStatusClass(item.estado)}`}>{item.estado}</span></td><td>{formatMoney(item.monto)}</td></tr>
                   ))}</tbody></table></div>
                 </section>
@@ -7217,13 +7217,13 @@ function App() {
               <div className="cartera-grid">
                 <section className="surface">
                   <div className="surface-title"><div><span className="section-kicker">Liquidacion</span><h2>Pendientes de desembolso</h2></div><span>{(operativoReporte?.liquidacionesPendientes ?? []).length ?? 0}</span></div>
-                  <div className="table-wrap"><table><thead><tr><th>Credito</th><th>Cliente</th><th>Empresa</th><th>Valor</th><th>Cuota</th></tr></thead><tbody>{(operativoReporte?.liquidacionesPendientes ?? []).slice(0, 10).map((item) => (
+                  <div className="table-wrap"><table><thead><tr><th>Credito</th><th>Cliente</th><th>Pagaduría</th><th>Valor</th><th>Cuota</th></tr></thead><tbody>{(operativoReporte?.liquidacionesPendientes ?? []).slice(0, 10).map((item) => (
                     <tr key={`${item.credito}-${item.version}`}><td>{item.credito}</td><td>{item.cliente}</td><td>{item.empresa}</td><td>{formatMoney(item.valorDesembolso)}</td><td>{formatMoney(item.cuota)}</td></tr>
                   ))}</tbody></table></div>
                 </section>
                 <section className="surface">
                   <div className="surface-title"><div><span className="section-kicker">Comite</span><h2>Aprobaciones pendientes</h2></div><span>{(operativoReporte?.comite ?? []).length ?? 0}</span></div>
-                  <div className="table-wrap"><table><thead><tr><th>Credito</th><th>Cliente</th><th>Empresa</th><th>Monto</th><th>Votos</th></tr></thead><tbody>{(operativoReporte?.comite ?? []).slice(0, 10).map((item) => (
+                  <div className="table-wrap"><table><thead><tr><th>Credito</th><th>Cliente</th><th>Pagaduría</th><th>Monto</th><th>Votos</th></tr></thead><tbody>{(operativoReporte?.comite ?? []).slice(0, 10).map((item) => (
                     <tr key={item.credito}><td>{item.credito}</td><td>{item.cliente}</td><td>{item.empresa}</td><td>{formatMoney(item.monto)}</td><td>{item.votos}/{item.votosRequeridos ?? 0}</td></tr>
                   ))}</tbody></table></div>
                 </section>
@@ -7249,7 +7249,7 @@ function App() {
                   </select>
                 )}
                 <select value={carteraFilters.idEmpresa} onChange={(event) => setCarteraFilters((current) => ({ ...current, idEmpresa: event.target.value }))}>
-                  <option value="">Empresa</option>
+                  <option value="">Pagaduría</option>
                   {(carteraReporte?.filtros.empresas ?? []).map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
                 </select>
                 <select value={carteraFilters.idProducto} onChange={(event) => setCarteraFilters((current) => ({ ...current, idProducto: event.target.value }))}>
@@ -7279,7 +7279,7 @@ function App() {
               <div className="surface-title"><div><span className="section-kicker">Detalle</span><h2>Cuotas de cartera</h2></div><span>{(carteraReporte?.cuotas ?? []).length ?? 0}</span></div>
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>Credito</th><th>Cliente</th><th>Empresa</th><th>Producto</th><th>Cuota</th><th>Vencimiento</th><th>Estado</th><th>Mora</th><th>Pagado</th><th>Saldo</th></tr></thead>
+                  <thead><tr><th>Credito</th><th>Cliente</th><th>Pagaduría</th><th>Producto</th><th>Cuota</th><th>Vencimiento</th><th>Estado</th><th>Mora</th><th>Pagado</th><th>Saldo</th></tr></thead>
                   <tbody>{(carteraReporte?.cuotas ?? []).map((item) => (
                     <tr key={`${item.credito}-${item.numeroCuota}-${item.fechaVencimiento}`}>
                       <td>{item.credito}</td>
@@ -7322,7 +7322,7 @@ function App() {
                 <div className="surface-title"><div><span className="section-kicker">Concentracion</span><h2>Cortes</h2></div></div>
                 <div className="triple-report-grid cartera-reports">
                   {[
-                    ['Empresa', carteraReporte?.porEmpresa ?? []],
+                    ['Pagaduría', carteraReporte?.porEmpresa ?? []],
                     ['Producto', carteraReporte?.porProducto ?? []],
                     ['Socio', carteraReporte?.porSocio ?? []]
                   ].map(([title, rows]) => (

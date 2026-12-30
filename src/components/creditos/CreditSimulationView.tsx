@@ -177,7 +177,7 @@ export const CreditSimulationView: React.FC<CreditSimulationViewProps> = ({ toke
         <fieldset className="sim-grupo">
           <legend>Crédito</legend>
           <label className="sim-field sim-ancho">
-            <span>Empresa</span>
+            <span>Pagaduría</span>
             <select value={idEmpresa} onChange={(event) => setIdEmpresa(event.target.value)} disabled={loadingCatalogs}>
               <option value="">{loadingCatalogs ? 'Cargando empresas...' : 'Selecciona una empresa'}</option>
               {empresas.map((empresa) => (

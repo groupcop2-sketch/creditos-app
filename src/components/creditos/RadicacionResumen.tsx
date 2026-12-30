@@ -80,7 +80,7 @@ export const RadicacionResumen: React.FC<Props> = ({ token, credito, expediente,
       <section className="radicacion-card">
         <h3><Building2 size={16} aria-hidden="true" /> Empleador e información laboral</h3>
         <dl>
-          <Row label="Empresa" value={show(empresa?.razonSocial || credito.empresa)} />
+          <Row label="Pagaduría" value={show(empresa?.razonSocial || credito.empresa)} />
           <Row label="NIT" value={show(empresa?.nit)} />
           <Row label="Código de convenio" value={show(empresa?.codigo)} />
           <Row label="Teléfono empresa" value={show(empresa?.telefono)} />

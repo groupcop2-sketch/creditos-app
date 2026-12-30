@@ -1029,7 +1029,7 @@ export type ModalidadDesembolso = 'EFECTIVO' | 'COMPRA_CARTERA' | 'MIXTO';
 export type SoporteClienteRow = {
   id: number;
   idCompraCartera: number | null;
-  tipo: 'CEDULA_FRENTE' | 'CEDULA_REVERSO' | 'FOTO_ROSTRO' | 'CERTIFICADO_COMPRA_CARTERA' | 'CERTIFICADO_BANCARIO';
+  tipo: 'CEDULA_FRENTE' | 'CEDULA_REVERSO' | 'FOTO_ROSTRO' | 'CERTIFICADO_COMPRA_CARTERA' | 'CERTIFICADO_BANCARIO' | 'VOLANTE_PAGO';
   nombreArchivo: string;
   mimeType: string;
   tamanoBytes: number;
@@ -1456,6 +1456,8 @@ export type CreditoExpediente = {
     };
   } | null;
   siguienteAccion: string;
+  puedeRechazar?: boolean;
+  resumenEditable?: boolean;
 };
 
 export type SimulacionCredito = {
@@ -1959,6 +1961,10 @@ export const api = {
   },
   listEstudiosCredito: (token: string, creditoId: number) => request<EstudioCreditoRow[]>(`/api/v1/creditos/${creditoId}/estudios`, {}, token),
   listTrasladosCredito: (token: string, creditoId: number) => request<TrasladoCredito[]>(`/api/v1/creditos/${creditoId}/traslados`, {}, token),
+  editarResumenCredito: (token: string, creditoId: number, body: { idProductoCredito: number; monto: number; plazo: number; observacion: string | null }) =>
+    request<CreditoExpediente>(`/api/v1/creditos/${creditoId}/resumen`, { method: 'PUT', body: JSON.stringify(body) }, token),
+  rechazarCredito: (token: string, creditoId: number, motivo: string) =>
+    request<CreditoExpediente>(`/api/v1/creditos/${creditoId}/rechazo`, { method: 'POST', body: JSON.stringify({ motivo }) }, token),
   trasladarPagaduria: (token: string, creditoId: number, body: { idEmpresa: number | null; fechaEfectiva: string; motivo: string; observacion: string | null }) =>
     request<{ id: number; empresaAnterior: string | null; empresaNueva: string | null; saldo: number; empleadoInactivado: boolean }>(`/api/v1/creditos/${creditoId}/traslado-pagaduria`, { method: 'POST', body: JSON.stringify(body) }, token),
   condicionesCredito: (token: string, creditoId: number) => request<CondicionesCredito>(`/api/v1/creditos/${creditoId}/condiciones`, {}, token),

@@ -100,7 +100,7 @@ export const CreditoDetallePanel: React.FC<Props> = ({ token, expediente, format
               ['Fecha de solicitud', fecha(credito.fechaRadicacion)],
               ...(vigente ? [['Fecha de desembolso', fecha(vigente.fechaDesembolso)] as [string, string]] : []),
               ['Línea', credito.producto],
-              ['Empresa', credito.empresa ?? '—'],
+              ['Pagaduría', credito.empresa ?? '—'],
               ['Valor de desembolso', formatMoney(liq?.valorDesembolso ?? credito.montoSolicitado)],
               ...conceptos.map((c): [string, string] => [c.nombre, formatMoney(c.valor)]),
               ...(cargosEstimados > 0 ? [['Cargos financiados', formatMoney(cargosEstimados)] as [string, string]] : [])

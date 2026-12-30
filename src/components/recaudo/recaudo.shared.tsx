@@ -53,7 +53,7 @@ type OpcionEmpresa = { id: number; lineaId?: number; linea?: string; nombre: str
 const clave = (e: { id: number; lineaId?: number | null }) => `${e.id}-${e.lineaId ?? ''}`;
 export const EmpresaSelect: React.FC<{ id: string; value: { id: number; lineaId?: number } | null; onChange: (id: number, lineaId?: number) => void; empresas: OpcionEmpresa[] }> = ({ id, value, onChange, empresas }) => (
   <label className="rec-field" htmlFor={id}>
-    <span>Empresa</span>
+    <span>Pagaduría</span>
     <select id={id} value={value ? clave(value) : ''} onChange={(e) => { const x = empresas.find((o) => clave(o) === e.target.value); if (x) onChange(x.id, x.lineaId); }}>
       <option value="" disabled>Selecciona una empresa</option>
       {empresas.map((e) => <option key={clave(e)} value={clave(e)}>{e.nombre}{e.linea ? ` · ${e.linea}` : ''}{e.extra ? ` (${e.extra})` : ''}</option>)}

@@ -96,7 +96,7 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
           <div className="rec-panel-head"><h2>Reportes recibidos de las empresas</h2><span className="rec-hint">Vienen con el pago de cada empleado. Revisa y aplica; nada se aplica solo.</span></div>
           <div className="rec-tscroll">
             <table className="rec-table">
-              <thead><tr><th>Empresa</th><th>Giro</th><th className="num">Empleados</th><th className="num">Total</th><th>Estado</th><th /></tr></thead>
+              <thead><tr><th>Pagaduría</th><th>Giro</th><th className="num">Empleados</th><th className="num">Total</th><th>Estado</th><th /></tr></thead>
               <tbody>
                 {ctx.reportes.map((r) => (
                   <tr key={r.id}>
@@ -202,7 +202,7 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
         <div className="rec-panel-head"><h2>Lotes cargados</h2><span className="rec-hint">Reversar un lote anula todos sus pagos y devuelve cada cuota a su saldo anterior.</span></div>
         <div className="rec-tscroll">
           <table className="rec-table">
-            <thead><tr><th>Lote</th><th>Empresa</th><th>Giro</th><th className="num">Filas</th><th className="num">Pagos</th><th className="num">Aplicado</th><th>Estado</th><th /></tr></thead>
+            <thead><tr><th>Lote</th><th>Pagaduría</th><th>Giro</th><th className="num">Filas</th><th className="num">Pagos</th><th className="num">Aplicado</th><th>Estado</th><th /></tr></thead>
             <tbody>
               {!lotes.length && <tr><td colSpan={8} className="muted-note">Todavía no hay lotes en este periodo.</td></tr>}
               {lotes.map((l) => (
