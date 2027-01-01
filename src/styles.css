@@ -9850,3 +9850,10 @@ input, select, textarea { border-radius: 7px; box-shadow: none; }
 .resumen-editar input, .resumen-editar select { height: 36px; padding: 0 10px; border: 1px solid var(--input-border); border-radius: 8px; font: inherit; font-size: 14px; background: var(--bg-surface); color: var(--text-main); }
 .resumen-editar small { font-size: 12px; color: var(--text-muted); }
 .resumen-editar-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Recaudo: choose people in a notice and type manual payments */
+.rec-check-col { width: 36px; text-align: center; }
+.rec-check-col input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; box-shadow: none; accent-color: var(--color-primary); }
+.rec-manual { margin-top: 16px; }
+.rec-manual[open] > summary { margin-bottom: 10px; }
+.rec-manual-valor { width: 130px; text-align: right; }

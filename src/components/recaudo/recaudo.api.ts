@@ -11,6 +11,8 @@ export type CuentaCobro = {
 export type DetalleCobro = {
   idCredito: number; consecutivo: string; identificacion: string; nombre: string; numeroCuota: number; totalCuotas: number; cuotasPendientes: number;
   valorCuota: number; mora: number; total: number; saldoCapital: number;
+  /** Only in a generated notice: an applied batch (file or manual) already paid this credit. */
+  pagado?: boolean;
 };
 export type CuentaCobroDetalle = CuentaCobro & {
   periodoNombre: string;
@@ -76,7 +78,7 @@ export const recaudoApi = {
   periodo: (t: string, periodo: string) => request<ResumenPeriodo>(`${R}/periodos/${periodo}`, {}, t),
   vistaPrevia: (t: string, empresaId: number, lineaId: number, periodo: string) =>
     request<{ fechaPagoNomina: string; fechaLimiteGiro: string; detalle: DetalleCobro[]; total: number }>(`${R}/cuentas-cobro/vista-previa?empresaId=${empresaId}&lineaId=${lineaId}&periodo=${periodo}`, {}, t),
-  generarCuenta: (t: string, body: { empresaId: number; lineaId: number; periodo: string; fechaPagoNomina?: string | null; idCuentaEgreso?: number | null }) =>
+  generarCuenta: (t: string, body: { empresaId: number; lineaId: number; periodo: string; fechaPagoNomina?: string | null; idCuentaEgreso?: number | null; creditos?: number[] | null }) =>
     request<CuentaCobroDetalle>(`${R}/cuentas-cobro`, json(body), t),
   cuenta: (t: string, id: number) => request<CuentaCobroDetalle>(`${R}/cuentas-cobro/${id}`, {}, t),
   pdf: (t: string, id: number) => blob(t, `/cuentas-cobro/${id}/pdf`),
@@ -91,6 +93,8 @@ export const recaudoApi = {
   conciliar: (t: string, body: { empresaId: number; lineaId: number; periodo: string; texto: string }) => request<Conciliacion>(`${R}/lotes/conciliar`, json(body), t),
   aplicar: (t: string, body: { empresaId: number; lineaId: number; periodo: string; texto: string; nombreArchivo?: string | null; fechaGiro: string; valorGirado: number }) =>
     request<Lote>(`${R}/lotes`, json(body), t),
+  pagoManual: (t: string, body: { empresaId: number; lineaId: number; periodo: string; fechaGiro: string; observacion?: string | null; pagos: Array<{ idCredito: number; valor: number }> }) =>
+    request<Lote>(`${R}/lotes/manual`, json(body), t),
   reportes: (t: string, periodo: string) => request<ReporteEmpresa[]>(`${R}/reportes?periodo=${periodo}`, {}, t),
   conciliarReporte: (t: string, id: number) => request<Conciliacion>(`${R}/reportes/${id}/conciliar`, json(), t),
   aplicarReporte: (t: string, id: number, body: { fechaGiro: string; valorGirado: number }) => request<Lote>(`${R}/reportes/${id}/aplicar`, json(body), t),

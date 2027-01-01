@@ -61,13 +61,15 @@ export const EmpresaSelect: React.FC<{ id: string; value: { id: number; lineaId?
   </label>
 );
 
-export const TablaDetalle: React.FC<{ detalle: DetalleCobro[]; total: number }> = ({ detalle, total }) => (
+/** `elegidos` + `onElegir`: checkbox per row, to bill only some people. */
+export const TablaDetalle: React.FC<{ detalle: DetalleCobro[]; total: number; elegidos?: Set<number>; onElegir?: (ids: Set<number>) => void }> = ({ detalle, total, elegidos, onElegir }) => (
   <div className="rec-tscroll">
     <table className="rec-table">
-      <thead><tr><th className="num">Identificación</th><th>Empleado</th><th>Crédito</th><th className="num">Cuota</th><th className="num">Valor cuota</th><th className="num">Mora</th><th className="num">Total a descontar</th><th className="num">Saldo capital</th></tr></thead>
+      <thead><tr>{onElegir && elegidos && <th className="rec-check-col"><input type="checkbox" aria-label="Elegir todos" checked={elegidos.size === detalle.length} onChange={(e) => onElegir(new Set(e.target.checked ? detalle.map((d) => d.idCredito) : []))} /></th>}<th className="num">Identificación</th><th>Empleado</th><th>Crédito</th><th className="num">Cuota</th><th className="num">Valor cuota</th><th className="num">Mora</th><th className="num">Total a descontar</th><th className="num">Saldo capital</th></tr></thead>
       <tbody>
         {detalle.map((d) => (
           <tr key={d.idCredito}>
+            {onElegir && elegidos && <td className="rec-check-col"><input type="checkbox" aria-label={`Incluir a ${d.nombre}`} checked={elegidos.has(d.idCredito)} onChange={(e) => { const s = new Set(elegidos); if (e.target.checked) s.add(d.idCredito); else s.delete(d.idCredito); onElegir(s); }} /></td>}
             <td className="num">{d.identificacion}</td>
             <td>{d.nombre}</td>
             <td>{d.consecutivo}</td>
@@ -79,7 +81,7 @@ export const TablaDetalle: React.FC<{ detalle: DetalleCobro[]; total: number }> 
           </tr>
         ))}
       </tbody>
-      <tfoot><tr><td colSpan={6}>Total</td><td className="num">{money(total)}</td><td /></tr></tfoot>
+      <tfoot><tr><td colSpan={onElegir ? 7 : 6}>Total</td><td className="num">{money(total)}</td><td /></tr></tfoot>
     </table>
   </div>
 );

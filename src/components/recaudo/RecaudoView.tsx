@@ -139,13 +139,15 @@ const CobroTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
   const [idCuentaEgreso, setIdCuentaEgreso] = useState<number | ''>('');
   const [busy, setBusy] = useState(false);
   const [anulando, setAnulando] = useState(false);
+  /** People to bill: everyone by default; the API bills only these. */
+  const [elegidos, setElegidos] = useState<Set<number>>(new Set());
 
   useEffect(() => { api.listCuentasEgreso(ctx.token, true).then(setCuentas).catch(() => setCuentas([])); }, [ctx.token]);
   useEffect(() => {
     setCuenta(null); setPreview(null); setAnulando(false);
     if (!sel) return;
     if (sel.cuenta) recaudoApi.cuenta(ctx.token, sel.cuenta.id).then(setCuenta).catch((e) => ctx.notify(errorMsg(e, 'No se pudo cargar la cuenta de cobro'), 'error'));
-    else recaudoApi.vistaPrevia(ctx.token, sel.id, sel.lineaId, ctx.periodo).then((p) => { setPreview(p); setFechaPago(p.fechaPagoNomina); }).catch((e) => ctx.notify(errorMsg(e, 'No se pudo calcular la vista previa'), 'error'));
+    else recaudoApi.vistaPrevia(ctx.token, sel.id, sel.lineaId, ctx.periodo).then((p) => { setPreview(p); setFechaPago(p.fechaPagoNomina); setElegidos(new Set(p.detalle.map((d) => d.idCredito))); }).catch((e) => ctx.notify(errorMsg(e, 'No se pudo calcular la vista previa'), 'error'));
   }, [sel?.id, sel?.lineaId, sel?.cuenta?.id, ctx.periodo, ctx.token]);
 
   if (!empresas.length) return <div className="rec-panel"><p className="muted-note">No hay empresas con cuotas por cobrar en este periodo.</p></div>;
@@ -222,7 +224,7 @@ const CobroTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
           <div className="rec-doc-head">
             <div><span className="section-kicker">Vista previa · aún no generada</span><h2>{sel.nombre} · {sel.linea}</h2><small>{preview.detalle.length} créditos por {money(preview.total)}</small></div>
           </div>
-          {preview.detalle.length ? <TablaDetalle detalle={preview.detalle} total={preview.total} /> : <p className="muted-note">La empresa no tiene cuotas por cobrar en este periodo.</p>}
+          {preview.detalle.length ? <TablaDetalle detalle={preview.detalle} total={preview.total} elegidos={editable ? elegidos : undefined} onElegir={editable ? setElegidos : undefined} /> : <p className="muted-note">La empresa no tiene cuotas por cobrar en este periodo.</p>}
           {editable && preview.detalle.length > 0 && (
             <div className="rec-form-grid">
               <label className="rec-field" htmlFor="cobro-fecha-pago"><span>Fecha de pago de la nómina</span><input id="cobro-fecha-pago" type="date" value={fechaPago} onChange={(e) => setFechaPago(e.target.value)} /></label>
@@ -233,10 +235,13 @@ const CobroTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
                 </select>
               </label>
               <div className="rec-field"><span>&nbsp;</span>
-                <button type="button" className="rec-btn primary" disabled={busy} onClick={() => accion(
-                  () => recaudoApi.generarCuenta(ctx.token, { empresaId: sel.id, lineaId: sel.lineaId, periodo: ctx.periodo, fechaPagoNomina: fechaPago || null, idCuentaEgreso: idCuentaEgreso || null }),
+                <button type="button" className="rec-btn primary" disabled={busy || !elegidos.size} onClick={() => accion(
+                  () => recaudoApi.generarCuenta(ctx.token, {
+                    empresaId: sel.id, lineaId: sel.lineaId, periodo: ctx.periodo, fechaPagoNomina: fechaPago || null, idCuentaEgreso: idCuentaEgreso || null,
+                    creditos: elegidos.size === preview.detalle.length ? null : [...elegidos]
+                  }),
                   'Cuenta de cobro generada'
-                )}><Send size={15} aria-hidden="true" /> Generar cuenta de cobro</button>
+                )}><Send size={15} aria-hidden="true" /> {elegidos.size === preview.detalle.length ? 'Generar cuenta de cobro' : `Generar cuenta de cobro (${elegidos.size} de ${preview.detalle.length})`}</button>
               </div>
             </div>
           )}

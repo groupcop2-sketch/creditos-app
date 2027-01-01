@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { FileUp, Plus, Upload } from 'lucide-react';
 import { api } from '../../api';
 import { ESTADO, fecha, leerArchivo, money, parseMoney, recaudoApi, RESULTADO, type Campo, type Conciliacion, type Lote, type Plantilla, type ReporteEmpresa } from './recaudo.api';
+import { PagoManual } from './RecaudoManual';
 import { EmpresaSelect, errorMsg, filaElegida, MotivoBox, Pill, REPORTE, type Ctx } from './recaudo.shared';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -28,7 +29,8 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
 
   const giro = parseMoney(valorGirado);
   const cuadra = conc != null && Number.isFinite(giro) && Math.round(giro * 100) === Math.round(conc.totales.totalArchivo * 100);
-  const cuentaAbierta = conc ? ['GENERADA', 'ENVIADA'].includes(conc.cuenta.estado) : false;
+  const ABIERTA = ['GENERADA', 'ENVIADA', 'CONCILIADA_PARCIAL'];
+  const cuentaAbierta = conc ? ABIERTA.includes(conc.cuenta.estado) : false;
   const puedeAplicar = conc && cuadra && cuentaAbierta && !conc.loteExistente && !conc.errores.length && conc.totales.pagos > 0 && !ctx.cerrado && !busy;
 
   const elegirArchivo = async (file: File | undefined) => {
@@ -146,6 +148,9 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
               <button type="button" className="rec-btn primary" disabled={!texto || busy} onClick={conciliar}><Upload size={15} aria-hidden="true" /> Leer y conciliar</button></div>
           </>
         )}
+        {sel?.cuenta && ABIERTA.includes(sel.cuenta.estado) && ctx.puede('recaudo:aplicar') && !ctx.cerrado && (
+          <PagoManual key={sel.cuenta.id} ctx={ctx} cuentaId={sel.cuenta.id} empresaId={sel.id} lineaId={sel.lineaId} onAplicado={() => Promise.all([ctx.recargar(), cargarLotes()])} />
+        )}
       </section>}
 
       {conc && (
@@ -168,7 +173,7 @@ export const CargaTab: React.FC<{ ctx: Ctx }> = ({ ctx }) => {
             <div><span>Queda en revisión</span><strong>{money(conc.totales.revision)}</strong></div>
           </div>
           {conc.loteExistente ? <p className="rec-callout bad">Este archivo ya se aplicó (lote L-{String(conc.loteExistente).padStart(4, '0')}). Un archivo no se puede aplicar dos veces.</p>
-            : !cuentaAbierta ? <p className="rec-callout bad">La cuenta de cobro está {ESTADO[conc.cuenta.estado][0].toLowerCase()}. Para cargar otro archivo, reversa primero el lote aplicado.</p>
+            : !cuentaAbierta ? <p className="rec-callout bad">La cuenta de cobro está {ESTADO[conc.cuenta.estado][0].toLowerCase()}. Todos sus créditos ya tienen pago; para cargar otro archivo, reversa primero un lote aplicado.</p>
               : !cuadra ? <p className="rec-callout bad">El archivo suma {money(conc.totales.totalArchivo)} y el giro registrado es {Number.isFinite(giro) ? money(giro) : 'inválido'}. Deben coincidir para aplicar.</p>
                 : <p className="rec-callout good">El archivo cuadra con el giro. Revisa las diferencias y confirma; las filas en revisión no se aplican.</p>}
           {conc.errores.length > 0 && <p className="rec-callout warn">{conc.errores.length} filas no se pudieron leer: {conc.errores.slice(0, 8).map((e) => `fila ${e.fila} (${e.motivo})`).join(', ')}{conc.errores.length > 8 ? '…' : ''}. Corrige el archivo.</p>}
